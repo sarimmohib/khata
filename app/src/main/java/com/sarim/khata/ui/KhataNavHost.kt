@@ -1,0 +1,462 @@
+package com.sarim.khata.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Analytics
+import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import androidx.navigation.navDeepLink
+import com.sarim.khata.data.AppSettings
+import com.sarim.khata.domain.Direction
+import com.sarim.khata.domain.Money
+import com.sarim.khata.ui.backup.BackupScreen
+import com.sarim.khata.ui.components.leafBlock
+import com.sarim.khata.ui.entry.EntryEditorScreen
+import com.sarim.khata.ui.home.HomeScreen
+import com.sarim.khata.ui.insights.InsightsScreen
+import com.sarim.khata.ui.insights.InsightsState
+import com.sarim.khata.ui.items.ItemsScreen
+import com.sarim.khata.ui.ledger.LedgerScreen
+import com.sarim.khata.ui.onboarding.OnboardingScreen
+import com.sarim.khata.ui.person.PersonScreen
+import com.sarim.khata.ui.theme.Palette
+
+/** Every route in the app. */
+object Routes {
+    const val HOME = "home"
+    const val LEDGER = "ledger"
+    const val INSIGHTS = "insights"
+    const val MORE = "more"
+    const val PERSON = "person/{personId}"
+    const val ENTRY = "entry?personId={personId}&entryId={entryId}&direction={direction}"
+    const val PERSON_EDIT = "personEdit/{personId}"
+    const val BACKUP = "backup"
+    const val ITEMS = "items"
+    const val TRASH = "trash"
+    const val AUDIT = "audit"
+    const val DUPLICATES = "duplicates"
+    const val MERGE = "merge"
+    const val RECONCILE = "reconcile"
+    const val STORAGE = "storage"
+    const val CATEGORIES = "categories"
+    const val TEMPLATES = "templates"
+    const val RECURRING = "recurring"
+    const val REMINDERS = "reminders"
+    const val SPLIT = "split"
+    const val SETTINGS = "settings"
+    const val SECURITY = "security"
+    const val HELP = "help"
+    const val ABOUT = "about"
+    const val FEATURES = "features"
+    const val ONBOARDING = "onboarding"
+    const val SEARCH = "search"
+    const val REPORT = "report"
+
+    fun person(id: String) = "person/$id"
+    fun personEdit(id: String) = "personEdit/$id"
+    fun entry(personId: String? = null, entryId: String? = null, direction: Direction? = null) =
+        "entry?personId=${personId.orEmpty()}&entryId=${entryId.orEmpty()}&direction=${direction?.storage.orEmpty()}"
+}
+
+private data class Tab(val route: String, val label: String, val icon: ImageVector)
+
+private val TABS = listOf(
+    Tab(Routes.HOME, "Home", Icons.Outlined.Group),
+    Tab(Routes.LEDGER, "Ledger", Icons.Outlined.Book),
+    Tab(Routes.INSIGHTS, "Insights", Icons.Outlined.Analytics),
+    Tab(Routes.MORE, "More", Icons.Outlined.MoreHoriz),
+)
+
+/**
+ * The whole navigation graph.
+ *
+ * On a wide window the tabs become a rail and the list and detail sit side by side,
+ * which is the tablet layout. On a phone the same graph is used with a bottom bar.
+ */
+@Composable
+fun KhataNavHost(
+    viewModel: KhataViewModel,
+    settings: AppSettings,
+    snackbarHostState: SnackbarHostState,
+    isWide: Boolean,
+    onWriteToUri: (android.net.Uri, String) -> Unit,
+    startDestination: String = Routes.HOME,
+) {
+    val navController = rememberNavController()
+    val context = LocalContext.current
+    val backStack by navController.currentBackStackEntryAsState()
+    val currentRoute = backStack?.destination?.route
+    val showTabs = currentRoute in TABS.map { it.route }
+
+    val home by viewModel.home.collectAsStateWithLifecycle()
+    val ledger by viewModel.ledger.collectAsStateWithLifecycle()
+    val editor by viewModel.editor.collectAsStateWithLifecycle()
+    val importState by viewModel.import.collectAsStateWithLifecycle()
+    val people by viewModel.people.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        viewModel.message.collect { message ->
+            if (message == null) return@collect
+            val result = snackbarHostState.showSnackbar(
+                message = message.text,
+                actionLabel = message.actionLabel,
+                withDismissAction = message.actionLabel == null,
+            )
+            if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                message.action?.invoke()
+            }
+            viewModel.consumeMessage()
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = Palette.Bone,
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            NavHost(navController = navController, startDestination = startDestination) {
+                    composable(Routes.HOME) {
+                        HomeScreen(
+                            state = home,
+                            settings = settings,
+                            snackbarHostState = snackbarHostState,
+                            onQueryChange = viewModel::setHomeQuery,
+                            onFilterChange = viewModel::setHomeFilter,
+                            onSortChange = viewModel::setHomeSort,
+                            onOpenPerson = { navController.navigate(Routes.person(it)) },
+                            onAddPerson = { navController.navigate(Routes.personEdit("new")) },
+                            onAddEntry = { personId, direction ->
+                                viewModel.startNewEntry(personId.orEmpty(), direction)
+                                navController.navigate(Routes.entry(personId, null, direction))
+                            },
+                            onToggleFavourite = viewModel::setFavorite,
+                            onArchive = { viewModel.setArchived(it, true) },
+                            onDeletePerson = viewModel::deletePerson,
+                            onToggleHideAmounts = {
+                                viewModel.updateSettings { it.copy(hideAmounts = !it.hideAmounts) }
+                            },
+                        )
+                    }
+
+                    composable(Routes.INSIGHTS) {
+                        var period by remember { mutableStateOf(com.sarim.khata.domain.Period.ALL) }
+                        InsightsScreen(
+                            state = InsightsState(rows = ledger.rows, period = period, isLoading = ledger.isLoading),
+                            settings = settings,
+                            onPeriodChange = { period = it },
+                        )
+                    }
+
+                    composable(Routes.LEDGER) {
+                        val names = remember(home.people) { home.people.associate { it.person.id to it.person.name } }
+                        LedgerScreen(
+                            state = ledger,
+                            settings = settings,
+                            snackbarHostState = snackbarHostState,
+                            peopleNames = names,
+                            onUpdateFilter = viewModel::updateLedgerFilter,
+                            onClearFilter = { viewModel.setLedgerFilter(com.sarim.khata.domain.EntryFilter()) },
+                            onToggleSelect = viewModel::toggleSelection,
+                            onClearSelection = viewModel::clearSelection,
+                            onBulkDelete = viewModel::bulkDelete,
+                            onBulkCategory = viewModel::bulkSetCategory,
+                            onBulkTag = viewModel::bulkAddTag,
+                            onBulkDate = viewModel::bulkSetDate,
+                            onBulkMove = viewModel::bulkMove,
+                            onOpenEntry = { viewModel.startEditEntry(it); navController.navigate(Routes.entry(entryId = it)) },
+                            onSavePreset = viewModel::savePreset,
+                            onApplyPreset = viewModel::applyPreset,
+                            onDeletePreset = viewModel::deletePreset,
+                        )
+                    }
+
+                    composable(
+                        route = Routes.PERSON,
+                        arguments = listOf(navArgument("personId") { type = NavType.StringType }),
+                        deepLinks = listOf(navDeepLink { uriPattern = "khata://person/{personId}" }),
+                    ) { entry ->
+                        val personId = entry.arguments?.getString("personId").orEmpty()
+                        val state by viewModel.personState(personId).collectAsStateWithLifecycle()
+                        PersonScreen(
+                            state = state,
+                            settings = settings,
+                            snackbarHostState = snackbarHostState,
+                            onBack = { navController.popBackStack() },
+                            onQueryChange = { viewModel.setPersonQuery(personId, it) },
+                            onAddEntry = {
+                                viewModel.startNewEntry(personId = personId)
+                                navController.navigate(Routes.entry(personId = personId))
+                            },
+                            onSettleInFull = { viewModel.settleInFull(personId) },
+                            onSettleAmount = { viewModel.settleAmount(personId, it) },
+                            onEditEntry = { viewModel.startEditEntry(it); navController.navigate(Routes.entry(entryId = it)) },
+                            onDeleteEntry = viewModel::deleteEntry,
+                            onDuplicateEntry = viewModel::duplicateEntry,
+                            onFlipEntry = viewModel::flipDirection,
+                            onRepayEntry = { viewModel.repayEntry(it) },
+                            onEditPerson = { navController.navigate(Routes.personEdit(personId)) },
+                            onDeletePerson = {
+                                viewModel.deletePerson(personId)
+                                navController.popBackStack()
+                            },
+                            onShare = { format ->
+                                if (format == "card") viewModel.shareCard(personId)
+                                else viewModel.shareStatement(personId, format)
+                            },
+                            onCall = {
+                                state.person?.phone?.takeIf { it.isNotBlank() }?.let { phone ->
+                                    runCatching {
+                                        context.startActivity(com.sarim.khata.report.Share.dial(phone))
+                                    }.onFailure { viewModel.say("No dialer available") }
+                                }
+                            },
+                        )
+                    }
+
+                    composable(
+                        route = Routes.ENTRY,
+                        arguments = listOf(
+                            navArgument("personId") { type = NavType.StringType; defaultValue = "" },
+                            navArgument("entryId") { type = NavType.StringType; defaultValue = "" },
+                            navArgument("direction") { type = NavType.StringType; defaultValue = "" },
+                        ),
+                        deepLinks = listOf(
+                            navDeepLink { uriPattern = "khata://add/gave" },
+                            navDeepLink { uriPattern = "khata://add/took" },
+                        ),
+                    ) { backStackEntry ->
+                        val personId = backStackEntry.arguments?.getString("personId").orEmpty()
+                        val entryId = backStackEntry.arguments?.getString("entryId").orEmpty()
+                        val directionArg = backStackEntry.arguments?.getString("direction").orEmpty()
+                        LaunchedEffect(personId, entryId, directionArg) {
+                            when {
+                                entryId.isNotBlank() -> if (editor.id != entryId) viewModel.startEditEntry(entryId)
+                                personId.isNotBlank() -> if (editor.personId != personId || editor.id != null) {
+                                    viewModel.startNewEntry(
+                                        personId,
+                                        Direction.fromStorageOrNull(directionArg),
+                                    )
+                                }
+                            }
+                        }
+                        EntryEditorScreen(
+                            state = editor,
+                            settings = settings,
+                            people = people,
+                            onBack = { navController.popBackStack() },
+                            onUpdate = viewModel::editorUpdate,
+                            onPickPerson = viewModel::editorPickPerson,
+                            onSave = { addAnother ->
+                                viewModel.saveEditor(addAnother)
+                                if (!addAnother) navController.popBackStack()
+                            },
+                        )
+                    }
+
+                    composable(Routes.ITEMS) {
+                        val rows by viewModel.items.collectAsStateWithLifecycle()
+                        ItemsScreen(
+                            items = rows,
+                            people = people,
+                            settings = settings,
+                            snackbarHostState = snackbarHostState,
+                            onBack = { navController.popBackStack() },
+                            onAdd = viewModel::addItem,
+                            onMarkReturned = viewModel::markItemReturned,
+                            onMarkNotReturned = viewModel::markItemNotReturned,
+                            onDelete = viewModel::deleteItem,
+                            onOpenPerson = { navController.navigate(Routes.person(it)) },
+                        )
+                    }
+
+                    composable(Routes.BACKUP) {
+                        BackupScreen(
+                            state = importState,
+                            snackbarHostState = snackbarHostState,
+                            onBack = { navController.popBackStack() },
+                            onReadUri = viewModel::readUriForImport,
+                            onSetMode = viewModel::setImportMode,
+                            onCommit = viewModel::commitImport,
+                            onClear = viewModel::clearImport,
+                            onExportV1 = viewModel::exportV1,
+                            onExportV2 = viewModel::exportV2,
+                            onExportCsv = { callback -> viewModel.exportCsv(null, callback) },
+                            onWriteToUri = onWriteToUri,
+                        )
+                    }
+
+                    composable(Routes.ONBOARDING) {
+                        OnboardingScreen(
+                            importState = importState,
+                            onReadUri = viewModel::readUriForImport,
+                            onCommitImport = viewModel::commitImport,
+                            onClearImport = viewModel::clearImport,
+                            onFinish = {
+                                viewModel.updateSettings { it.copy(onboardingDone = true) }
+                                navController.navigate(Routes.HOME) {
+                                    popUpTo(Routes.ONBOARDING) { inclusive = true }
+                                }
+                            },
+                            onCreateSample = {
+                                viewModel.createSampleBook()
+                                viewModel.updateSettings { it.copy(onboardingDone = true) }
+                                navController.navigate(Routes.HOME) {
+                                    popUpTo(Routes.ONBOARDING) { inclusive = true }
+                                }
+                            },
+                        )
+                    }
+
+                    placeholderScreens(navController, viewModel)
+                }
+
+            // The tab switcher floats over the page as a glass strip, so the list
+            // keeps showing through it instead of vanishing behind a solid bar.
+            if (showTabs) {
+                TabStrip(
+                    currentRoute = currentRoute,
+                    onSelect = { navController.navigateTab(it) },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+        }
+    }
+}
+
+/** The floating tab strip. */
+@Composable
+private fun TabStrip(
+    currentRoute: String?,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .leafBlock(MaterialTheme.colorScheme.surfaceContainerLow, Palette.Faint, radius = 26.dp, tight = 8.dp, strength = 2.2f)
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TABS.forEach { tab ->
+            val selected = currentRoute == tab.route
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(
+                        if (selected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent
+                    )
+                    .clickable { onSelect(tab.route) }
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    tab.icon,
+                    contentDescription = tab.label,
+                    tint = if (selected) MaterialTheme.colorScheme.onPrimary else Palette.Muted,
+                    modifier = Modifier.size(19.dp),
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = tab.label,
+                    fontSize = 11.sp,
+                    color = if (selected) MaterialTheme.colorScheme.onPrimary else Palette.Muted,
+                )
+            }
+        }
+    }
+}
+
+/** Routes that are not part of the core flow yet render a titled placeholder. */
+private fun NavGraphBuilder.placeholderScreens(
+    navController: NavHostController,
+    viewModel: KhataViewModel,
+) {
+    val simple = listOf(
+        Routes.MORE to "More",
+        Routes.TRASH to "Trash",
+        Routes.AUDIT to "Change history",
+        Routes.DUPLICATES to "Duplicates",
+        Routes.MERGE to "Merge people",
+        Routes.RECONCILE to "Reconcile",
+        Routes.STORAGE to "Storage",
+        Routes.CATEGORIES to "Categories",
+        Routes.TEMPLATES to "Templates",
+        Routes.RECURRING to "Recurring",
+        Routes.REMINDERS to "Reminders",
+        Routes.SPLIT to "Split a bill",
+        Routes.SETTINGS to "Settings",
+        Routes.SECURITY to "App lock",
+        Routes.HELP to "How it works",
+        Routes.ABOUT to "About",
+        Routes.FEATURES to "300 features",
+        Routes.SEARCH to "Search",
+        Routes.REPORT to "Reports",    )
+    simple.forEach { (route, title) ->
+        composable(route) {
+            com.sarim.khata.ui.common.PlaceholderScreen(
+                title = title,
+                onBack = { navController.popBackStack() },
+                onOpen = { navController.navigate(it) },
+            )
+        }
+    }
+    composable(
+        route = Routes.PERSON_EDIT,
+        arguments = listOf(navArgument("personId") { type = NavType.StringType }),
+    ) { entry ->
+        com.sarim.khata.ui.common.PlaceholderScreen(
+            title = if (entry.arguments?.getString("personId") == "new") "New person" else "Edit person",
+            onBack = { navController.popBackStack() },
+            onOpen = { navController.navigate(it) },
+        )
+    }
+}
+
+private fun NavHostController.navigateTab(route: String) {
+    navigate(route) {
+        popUpTo(graph.startDestinationId) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}

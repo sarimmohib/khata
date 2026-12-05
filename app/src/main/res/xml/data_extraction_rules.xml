@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <!-- The book and settings go to the cloud; attachment files stay local so a
+             restore never pulls megabytes of photos over a metered connection. -->
+        <include domain="database" path="." />
+        <include domain="sharedpref" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <!-- A direct device-to-device transfer carries everything, attachments included. -->
+        <include domain="database" path="." />
+        <include domain="sharedpref" path="." />
+        <include domain="file" path="attachments/" />
+    </device-transfer>
+</data-extraction-rules>

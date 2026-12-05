@@ -1,0 +1,33 @@
+# Build output
+build/
+app/build/
+.gradle/
+.kotlin/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+local.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Signing material — never commit these
+*.jks
+*.keystore
+keystore.properties
+
+# Captures from verification runs; they may contain real ledger data
+screenshots/
+
+# Logs and dumps
+*.log
+*.hprof
+*.db
+*.db-wal
+*.db-shm
+device-dump*.json

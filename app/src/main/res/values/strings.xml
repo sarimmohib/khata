@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Khata</string>
+
+    <string name="action_gave">I gave</string>
+    <string name="action_took">I took</string>
+
+    <string name="shortcut_gave_short">I gave</string>
+    <string name="shortcut_gave_long">Add an entry: I gave money</string>
+    <string name="shortcut_took_short">I took</string>
+    <string name="shortcut_took_long">Add an entry: I took money</string>
+    <string name="shortcut_ledger_short">Ledger</string>
+    <string name="shortcut_ledger_long">Open the full ledger</string>
+</resources>

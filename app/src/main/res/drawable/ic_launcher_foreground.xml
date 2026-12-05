@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- An open ledger book with two columns: "gave" and "took". -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,34 L52,38 L52,76 L30,72 Z" />
+    <path
+        android:fillColor="#D7F5E9"
+        android:pathData="M78,34 L56,38 L56,76 L78,72 Z" />
+    <path
+        android:fillColor="#0F6B57"
+        android:pathData="M34,44 L48,46.4 L48,49.4 L34,47 Z" />
+    <path
+        android:fillColor="#0F6B57"
+        android:pathData="M34,54 L48,56.4 L48,59.4 L34,57 Z" />
+    <path
+        android:fillColor="#0F6B57"
+        android:pathData="M60,46.4 L74,44 L74,47 L60,49.4 Z" />
+    <path
+        android:fillColor="#0F6B57"
+        android:pathData="M60,56.4 L74,54 L74,57 L60,59.4 Z" />
+</vector>

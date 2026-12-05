@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- The database and settings are the whole app; nothing here is device-specific.
+         Attachments are listed too, so a device-to-device transfer carries them. -->
+    <include domain="database" path="." />
+    <include domain="sharedpref" path="." />
+    <include domain="file" path="backups/" />
+    <include domain="file" path="attachments/" />
+</full-backup-content>

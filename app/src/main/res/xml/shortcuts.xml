@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_gave"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_gave"
+        android:shortcutShortLabel="@string/shortcut_gave_short"
+        android:shortcutLongLabel="@string/shortcut_gave_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.sarim.khata"
+            android:targetClass="com.sarim.khata.MainActivity">
+            <extra android:name="quick_action" android:value="GAVE" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="add_took"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_took"
+        android:shortcutShortLabel="@string/shortcut_took_short"
+        android:shortcutLongLabel="@string/shortcut_took_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.sarim.khata"
+            android:targetClass="com.sarim.khata.MainActivity">
+            <extra android:name="quick_action" android:value="TOOK" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_ledger"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_ledger"
+        android:shortcutShortLabel="@string/shortcut_ledger_short"
+        android:shortcutLongLabel="@string/shortcut_ledger_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.sarim.khata"
+            android:targetClass="com.sarim.khata.MainActivity">
+            <extra android:name="quick_action" android:value="LEDGER" />
+        </intent>
+    </shortcut>
+</shortcuts>
