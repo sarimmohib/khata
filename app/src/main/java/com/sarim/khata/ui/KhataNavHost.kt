@@ -155,6 +155,10 @@ fun KhataNavHost(
     val importState by viewModel.import.collectAsStateWithLifecycle()
     val people by viewModel.people.collectAsStateWithLifecycle()
 
+    // Runs the things nothing else triggers: an automatic backup when due, and any
+    // recurring rule whose date has arrived. Without this both were decorative.
+    LaunchedEffect(Unit) { viewModel.onAppOpened() }
+
     LaunchedEffect(Unit) {
         viewModel.message.collect { message ->
             if (message == null) return@collect
@@ -316,6 +320,7 @@ fun KhataNavHost(
                             onBack = { navController.popBackStack() },
                             onUpdate = viewModel::editorUpdate,
                             onPickPerson = viewModel::editorPickPerson,
+                            onSaveAsTemplate = { name -> viewModel.saveCurrentAsTemplate(name) },
                             onSave = { addAnother ->
                                 viewModel.saveEditor(addAnother)
                                 if (!addAnother) navController.popBackStack()

@@ -88,6 +88,14 @@ data class AppSettings(
     val defaultDirection: Direction = Direction.GAVE,
     val showArchivedPeople: Boolean = false,
     val firstDayOfWeek: Int = 1,
+    /**
+     * True once a real row has been read from the database.
+     *
+     * The flow starts with a default [AppSettings], which has a blank backup folder and
+     * the lock off. Code that acts on settings at startup must wait for this flag, or it
+     * acts on the placeholder and silently does nothing.
+     */
+    val loaded: Boolean = false,
 ) {
     /** The message language as the domain type. */
     val messageLanguage: Messages.Language get() = Messages.Language.fromCode(language)
@@ -129,7 +137,7 @@ class SettingsStore(private val dao: SettingDao) {
         fun int(key: String, fallback: Int) = map[key]?.toIntOrNull() ?: fallback
         fun long(key: String, fallback: Long) = map[key]?.toLongOrNull() ?: fallback
         fun float(key: String, fallback: Float) = map[key]?.toFloatOrNull() ?: fallback
-        return AppSettings(
+        return AppSettings(loaded = true, 
             currency = str(SettingKeys.CURRENCY, defaults.currency),
             currencySymbol = str(SettingKeys.CURRENCY_SYMBOL, defaults.currencySymbol),
             themeMode = ThemeMode.fromStorage(map[SettingKeys.THEME_MODE]),

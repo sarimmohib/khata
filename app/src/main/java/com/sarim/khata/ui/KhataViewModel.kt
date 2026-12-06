@@ -44,6 +44,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
@@ -456,6 +458,54 @@ class KhataViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
+     * Runs the things that have to happen when the app opens but which nothing else
+     * triggers: an automatic backup when one is due, and any recurring rule whose date
+     * has arrived.
+     *
+     * Without this the "automatic backup" setting and the recurring rules were both
+     * decorative - the code existed and was never called.
+     */
+    fun onAppOpened() {
+        runAutoBackupIfDue()
+        runRecurringIfDue()
+    }
+
+    private fun runRecurringIfDue() {
+        viewModelScope.launch {
+            runCatching { repository.runDueRecurring() }
+                .onSuccess { posted ->
+                    if (posted > 0) {
+                        say("Posted $posted recurring ${if (posted == 1) "entry" else "entries"}")
+                    }
+                }
+        }
+    }
+
+    /**
+     * Saves the current editor contents as a reusable template.
+     *
+     * Called from the entry editor, which is the only place the fields exist.
+     */
+    fun saveCurrentAsTemplate(name: String) {
+        val state = _editor.value
+        val amount = state.amount
+        viewModelScope.launch {
+            runCatching {
+                repository.saveTemplate(
+                    name = name.trim(),
+                    personId = state.personId.ifBlank { null },
+                    amount = amount,
+                    direction = state.direction,
+                    category = state.category,
+                    tags = state.tags,
+                    note = state.note,
+                )
+            }.onSuccess { say("Saved as a template") }
+                .onFailure { say(it.message ?: "Could not save that template") }
+        }
+    }
+
+    /**
      * Runs an automatic backup now, if a folder has been chosen.
      *
      * Reports the real outcome rather than assuming success: a backup that silently
@@ -480,7 +530,11 @@ class KhataViewModel(app: Application) : AndroidViewModel(app) {
     /** Called at startup: runs an automatic backup when one is due. */
     fun runAutoBackupIfDue() {
         viewModelScope.launch {
-            val current = settings.value
+            // `settings` is a StateFlow over the database, so on a cold start its first
+            // value is still the default - which has a blank folder URI. Reading `.value`
+            // here bailed out before the real settings had loaded, so the automatic
+            // backup never ran. Waiting for the first real emission fixes that.
+            val current = settings.filter { it.loaded }.first()
             if (current.autoBackupFolderUri.isBlank()) return@launch
             if (!com.sarim.khata.backup.AutoBackup.isDue(current, System.currentTimeMillis())) return@launch
             com.sarim.khata.backup.AutoBackup.runNow(

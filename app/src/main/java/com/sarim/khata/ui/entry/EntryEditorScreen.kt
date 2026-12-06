@@ -103,10 +103,13 @@ fun EntryEditorScreen(
     onUpdate: ((EntryEditorState) -> EntryEditorState) -> Unit,
     onPickPerson: (String) -> Unit,
     onSave: (Boolean) -> Unit,
+    /** Saves the current fields as a reusable template. */
+    onSaveAsTemplate: ((String) -> Unit)? = null,
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
     var showDuePicker by remember { mutableStateOf(false) }
     var showPersonPicker by remember { mutableStateOf(false) }
+    var showTemplatePrompt by remember { mutableStateOf(false) }
     var tagDraft by remember { mutableStateOf("") }
 
     BackHandler(enabled = showPersonPicker) { showPersonPicker = false }
@@ -368,6 +371,17 @@ fun EntryEditorScreen(
                         enabled = state.canSave,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    // Saving a shape to reuse. Only offered once the entry is valid,
+                    // because a template of nothing is not worth keeping.
+                    if (onSaveAsTemplate != null) {
+                        Spacer(Modifier.height(8.dp))
+                        MonoButton(
+                            label = "Save as a template",
+                            onClick = { showTemplatePrompt = true },
+                            enabled = state.canSave,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }
@@ -420,6 +434,20 @@ fun EntryEditorScreen(
             },
             dismissButton = { TextButton(onClick = { showDuePicker = false }) { Text("Cancel") } },
         ) { DatePicker(state = pickerState) }
+    }
+
+    if (showTemplatePrompt && onSaveAsTemplate != null) {
+        com.sarim.khata.ui.common.TextPromptDialog(
+            title = "Save as a template",
+            label = "Name it",
+            initial = state.note.take(30).ifBlank { "Template" },
+            confirmLabel = "Save",
+            onConfirm = { name ->
+                onSaveAsTemplate(name)
+                showTemplatePrompt = false
+            },
+            onDismiss = { showTemplatePrompt = false },
+        )
     }
 }
 
