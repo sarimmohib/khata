@@ -114,6 +114,10 @@ class LockState(context: Context) {
     var lastBackgroundedAt: Long
         get() = prefs.getLong("lastBackgroundedAt", 0L)
         set(value) = prefs.edit().putLong("lastBackgroundedAt", value).apply()
+    /** Set by the activity when the screen turns off, cleared once the lock is shown. */
+    var screenWasOff: Boolean
+        get() = prefs.getBoolean("screenWasOff", false)
+        set(value) = prefs.edit().putBoolean("screenWasOff", value).apply()
 
     fun markUnlocked(now: Long = System.currentTimeMillis()) {
         unlockedAt = now

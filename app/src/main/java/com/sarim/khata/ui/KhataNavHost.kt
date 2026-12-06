@@ -50,6 +50,7 @@ import com.sarim.khata.data.AppSettings
 import com.sarim.khata.domain.Direction
 import com.sarim.khata.domain.Money
 import com.sarim.khata.ui.backup.BackupScreen
+import com.sarim.khata.ui.components.KhataSnackbarHost
 import com.sarim.khata.ui.components.leafBlock
 import com.sarim.khata.ui.entry.EntryEditorScreen
 import com.sarim.khata.ui.home.HomeScreen
@@ -71,6 +72,7 @@ import com.sarim.khata.ui.manage.SplitScreen
 import com.sarim.khata.ui.manage.StorageScreen
 import com.sarim.khata.ui.manage.TemplatesScreen
 import com.sarim.khata.ui.manage.TrashScreen
+import com.sarim.khata.ui.person.PersonEditorScreen
 import com.sarim.khata.ui.update.UpdateScreen
 import com.sarim.khata.ui.onboarding.OnboardingScreen
 import com.sarim.khata.ui.person.PersonScreen
@@ -153,10 +155,19 @@ fun KhataNavHost(
     LaunchedEffect(Unit) {
         viewModel.message.collect { message ->
             if (message == null) return@collect
+            // An action label makes showSnackbar default to Indefinite, which is why the
+            // "Deleted / Undo" messages used to sit on screen forever. Every message now
+            // gets an explicit duration: long enough to reach the undo, short enough that
+            // it clears itself.
             val result = snackbarHostState.showSnackbar(
                 message = message.text,
                 actionLabel = message.actionLabel,
-                withDismissAction = message.actionLabel == null,
+                withDismissAction = true,
+                duration = if (message.actionLabel != null) {
+                    androidx.compose.material3.SnackbarDuration.Long
+                } else {
+                    androidx.compose.material3.SnackbarDuration.Short
+                },
             )
             if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) {
                 message.action?.invoke()
@@ -166,7 +177,7 @@ fun KhataNavHost(
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { KhataSnackbarHost(snackbarHostState) },
         containerColor = Palette.Bone,
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
@@ -325,6 +336,46 @@ fun KhataNavHost(
                         )
                     }
 
+                    composable(Routes.SECURITY) {
+                        var pinError by remember { mutableStateOf<String?>(null) }
+                        var settingPin by remember { mutableStateOf(false) }
+                        if (settingPin) {
+                            com.sarim.khata.ui.security.PinSetupScreen(
+                                isChanging = settings.lockEnabled,
+                                error = pinError,
+                                onBack = {
+                                    settingPin = false
+                                    pinError = null
+                                },
+                                onSubmit = { pin ->
+                                    if (com.sarim.khata.security.AppLock.isWeakPin(pin)) {
+                                        pinError = "That PIN is too easy to guess. Try another."
+                                    } else {
+                                        viewModel.setPin(pin)
+                                        settingPin = false
+                                        pinError = null
+                                    }
+                                },
+                            )
+                        } else {
+                            com.sarim.khata.ui.security.AppLockScreen(
+                                lockEnabled = settings.lockEnabled,
+                                timeoutSeconds = settings.lockTimeoutSeconds,
+                                lockOnScreenOff = settings.lockOnScreenOff,
+                                error = pinError,
+                                onBack = { navController.popBackStack() },
+                                onSetPin = { settingPin = true },
+                                onDisable = viewModel::disableLock,
+                                onTimeoutChange = { seconds ->
+                                    viewModel.updateSettings { it.copy(lockTimeoutSeconds = seconds) }
+                                },
+                                onScreenOffChange = { on ->
+                                    viewModel.updateSettings { it.copy(lockOnScreenOff = on) }
+                                },
+                            )
+                        }
+                    }
+
                     composable(Routes.SETTINGS) {
                         SettingsScreen(
                             settings = settings,
@@ -333,6 +384,7 @@ fun KhataNavHost(
                             onOpen = { route -> navController.navigate(route) },
                             onWipe = viewModel::wipeEverything,
                             onExportFirst = { navController.navigate(Routes.BACKUP) },
+                            onBackupNow = viewModel::backupNow,
                         )
                     }
 
@@ -385,6 +437,17 @@ fun KhataNavHost(
                             onSkipNext = viewModel::skipRecurring,
                             onDelete = viewModel::deleteRecurring,
                             onRunNow = viewModel::runDueRecurring,
+                            onCreate = { personId, amount, direction, unit, interval, nextDate, note ->
+                                viewModel.createRecurring(
+                                    personId = personId,
+                                    amount = amount,
+                                    direction = direction,
+                                    unit = unit,
+                                    interval = interval,
+                                    nextDate = nextDate,
+                                    note = note,
+                                )
+                            },
                         )
                     }
 
@@ -397,6 +460,9 @@ fun KhataNavHost(
                             onComplete = viewModel::completeReminder,
                             onSnooze = viewModel::snoozeReminder,
                             onDelete = viewModel::deleteReminder,
+                            onCreate = { title, fireAtMillis, personId ->
+                                viewModel.createReminder(title, fireAtMillis, personId)
+                            },
                         )
                     }
 
@@ -518,7 +584,7 @@ fun KhataNavHost(
                         )
                     }
 
-                    placeholderScreens(navController, viewModel)
+                    placeholderScreens(navController, viewModel, people)
                 }
 
             // The tab switcher floats over the page as a glass strip, so the list
@@ -582,10 +648,10 @@ private fun TabStrip(
 private fun NavGraphBuilder.placeholderScreens(
     navController: NavHostController,
     viewModel: KhataViewModel,
+    people: List<com.sarim.khata.data.PersonEntity>,
 ) {
     val simple = listOf(
         Routes.MORE to "More",
-        Routes.SECURITY to "App lock",
         Routes.SEARCH to "Search",
         Routes.REPORT to "Reports",
         Routes.FEATURES to "Features",
@@ -603,10 +669,32 @@ private fun NavGraphBuilder.placeholderScreens(
         route = Routes.PERSON_EDIT,
         arguments = listOf(navArgument("personId") { type = NavType.StringType }),
     ) { entry ->
-        com.sarim.khata.ui.common.PlaceholderScreen(
-            title = if (entry.arguments?.getString("personId") == "new") "New person" else "Edit person",
+        val personId = entry.arguments?.getString("personId").orEmpty()
+        val isNew = personId == "new"
+        // Loaded once for the editor: it needs the stored row, not a live stream, because
+        // the fields are edited as a draft and only written on Save.
+        var editing by remember(personId) { mutableStateOf<com.sarim.khata.data.PersonEntity?>(null) }
+        LaunchedEffect(personId) {
+            if (!isNew) editing = viewModel.loadPersonForEdit(personId)
+        }
+        PersonEditorScreen(
+            person = editing,
+            existingNames = people.map { it.name },
+            colorCount = com.sarim.khata.ui.theme.PersonColors.count,
             onBack = { navController.popBackStack() },
-            onOpen = { navController.navigate(it) },
+            onSave = { draft ->
+                if (isNew) {
+                    viewModel.addPerson(draft) { navController.popBackStack() }
+                } else {
+                    viewModel.updatePerson(personId, draft) { navController.popBackStack() }
+                }
+            },
+            onDelete = if (isNew) null else {
+                {
+                    viewModel.deletePerson(personId)
+                    navController.popBackStack()
+                }
+            },
         )
     }
 }

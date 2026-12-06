@@ -89,17 +89,24 @@
                 <data android:pathPattern=".*\\.csv" />
             </intent-filter>
 
-            <!-- Share a message into Khata to turn it into an entry. -->
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
+            <!-- Deep links into the nav graph: khata://person/<id>, khata://add/gave,
+                 khata://add/took. KhataNavHost declares these with navDeepLink, but a
+                 navDeepLink only matches intents the OS delivers here, so without this
+                 filter the graph was waiting for URIs that could never arrive. -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="khata" />
             </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.PROCESS_TEXT" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
+
+            <!-- There is deliberately no ACTION_SEND / ACTION_PROCESS_TEXT filter here.
+                 Khata used to register as a text/plain share target and as a PROCESS_TEXT
+                 handler, but MainActivity only showed "Text received: ..." and threw the
+                 text away. Offering Khata in the share sheet and then discarding what the
+                 user shared is a false promise, and the entry editor cannot be opened from
+                 MainActivity (the NavController lives inside KhataNavHost and is not
+                 exposed), so the claim was removed instead of being left half-real. -->
 
             <meta-data
                 android:name="android.app.shortcuts"

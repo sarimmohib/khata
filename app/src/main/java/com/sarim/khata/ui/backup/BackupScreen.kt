@@ -42,6 +42,7 @@ import com.sarim.khata.backup.ImportMode
 import com.sarim.khata.domain.Money
 import com.sarim.khata.ui.ImportState
 import com.sarim.khata.ui.components.MonoButton
+import com.sarim.khata.ui.components.KhataSnackbarHost
 import com.sarim.khata.ui.components.MonoLabel
 import com.sarim.khata.ui.components.ScreenHeader
 import com.sarim.khata.ui.components.leafBlock
@@ -308,7 +309,7 @@ fun BackupScreen(
             }
         }
 
-        SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
+        KhataSnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
     }
 }
 

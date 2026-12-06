@@ -70,6 +70,14 @@ data class AppSettings(
     val autoBackup: AutoBackupFrequency = AutoBackupFrequency.OFF,
     val autoBackupKeep: Int = 7,
     val lastBackupAt: Long = 0L,
+    /** The SAF tree the automatic backup writes into. Empty until the user picks one. */
+    val autoBackupFolderUri: String = "",
+    /** What that folder is called, for the settings row. A uri is unreadable to a person. */
+    val autoBackupFolderName: String = "",
+    /** When [com.sarim.khata.backup.AutoBackup.runNow] last wrote a file. */
+    val lastAutoBackupAt: Long = 0L,
+    /** "ok 12 people 155 entries", or the message explaining why it did not happen. */
+    val lastAutoBackupResult: String = "",
     val digestEnabled: Boolean = false,
     val digestTime: Int = 9 * 60,
     val weeklyDigestEnabled: Boolean = false,
@@ -141,6 +149,10 @@ class SettingsStore(private val dao: SettingDao) {
             autoBackup = AutoBackupFrequency.fromStorage(map[SettingKeys.AUTO_BACKUP]),
             autoBackupKeep = int(SettingKeys.AUTO_BACKUP_KEEP, defaults.autoBackupKeep),
             lastBackupAt = long(SettingKeys.LAST_BACKUP_AT, defaults.lastBackupAt),
+            autoBackupFolderUri = str(SettingKeys.AUTO_BACKUP_FOLDER_URI, defaults.autoBackupFolderUri),
+            autoBackupFolderName = str(SettingKeys.AUTO_BACKUP_FOLDER_NAME, defaults.autoBackupFolderName),
+            lastAutoBackupAt = long(SettingKeys.LAST_AUTO_BACKUP_AT, defaults.lastAutoBackupAt),
+            lastAutoBackupResult = str(SettingKeys.LAST_AUTO_BACKUP_RESULT, defaults.lastAutoBackupResult),
             digestEnabled = bool(SettingKeys.DIGEST_ENABLED, defaults.digestEnabled),
             digestTime = int(SettingKeys.DIGEST_TIME, defaults.digestTime),
             weeklyDigestEnabled = bool(SettingKeys.WEEKLY_DIGEST, defaults.weeklyDigestEnabled),
@@ -174,6 +186,10 @@ class SettingsStore(private val dao: SettingDao) {
         SettingKeys.AUTO_BACKUP to autoBackup.storage,
         SettingKeys.AUTO_BACKUP_KEEP to autoBackupKeep.toString(),
         SettingKeys.LAST_BACKUP_AT to lastBackupAt.toString(),
+        SettingKeys.AUTO_BACKUP_FOLDER_URI to autoBackupFolderUri,
+        SettingKeys.AUTO_BACKUP_FOLDER_NAME to autoBackupFolderName,
+        SettingKeys.LAST_AUTO_BACKUP_AT to lastAutoBackupAt.toString(),
+        SettingKeys.LAST_AUTO_BACKUP_RESULT to lastAutoBackupResult,
         SettingKeys.DIGEST_ENABLED to digestEnabled.toString(),
         SettingKeys.DIGEST_TIME to digestTime.toString(),
         SettingKeys.WEEKLY_DIGEST to weeklyDigestEnabled.toString(),
@@ -207,6 +223,10 @@ private object SettingKeys {
     const val AUTO_BACKUP = "autoBackup"
     const val AUTO_BACKUP_KEEP = "autoBackupKeep"
     const val LAST_BACKUP_AT = "lastBackupAt"
+    const val AUTO_BACKUP_FOLDER_URI = "autoBackupFolderUri"
+    const val AUTO_BACKUP_FOLDER_NAME = "autoBackupFolderName"
+    const val LAST_AUTO_BACKUP_AT = "lastAutoBackupAt"
+    const val LAST_AUTO_BACKUP_RESULT = "lastAutoBackupResult"
     const val DIGEST_ENABLED = "digestEnabled"
     const val DIGEST_TIME = "digestTime"
     const val WEEKLY_DIGEST = "weeklyDigestEnabled"

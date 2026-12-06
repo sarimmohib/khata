@@ -21,6 +21,8 @@ enum class EntryGroup(val label: String) {
 
 /** How the people list is sorted. */
 enum class PersonSort(val label: String) {
+    /** Default: whoever has the most money still moving, owed either way. */
+    MOST_UNSETTLED("Most unsettled"),
     BALANCE_DESC("They owe me most"),
     BALANCE_ASC("I owe them most"),
     NAME("Name"),

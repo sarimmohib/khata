@@ -1,5 +1,8 @@
 package com.sarim.khata.ui.manage
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +44,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.documentfile.provider.DocumentFile
 import com.sarim.khata.data.AppSettings
 import com.sarim.khata.data.AutoBackupFrequency
 import com.sarim.khata.data.Density
@@ -66,9 +71,35 @@ fun SettingsScreen(
     onOpen: (String) -> Unit,
     onWipe: () -> Unit,
     onExportFirst: () -> Unit,
+    onBackupNow: () -> Unit,
 ) {
     var showWipe by remember { mutableStateOf(false) }
     var showCurrency by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    // The folder picker hands back a tree uri, not a path. It is the only way to
+    // reach a folder outside the app's own storage without a storage permission,
+    // which is why the choice is remembered as a uri and a display name.
+    val folderPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        // Without this the grant dies with the process and the next scheduled run
+        // finds a folder it is not allowed to write into.
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        }
+        val name = runCatching { DocumentFile.fromTreeUri(context, uri)?.name }.getOrNull()
+        onUpdate {
+            it.copy(
+                autoBackupFolderUri = uri.toString(),
+                autoBackupFolderName = name.orEmpty(),
+            )
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(Palette.Bone)) {
         ScreenHeader(
@@ -90,12 +121,6 @@ fun SettingsScreen(
                         selected = settings.themeMode,
                         onSelect = { mode -> onUpdate { it.copy(themeMode = mode) } },
                     )
-                    ToggleRow(
-                        label = "Use wallpaper colours",
-                        hint = "Off keeps the app's own palette",
-                        checked = settings.dynamicColor,
-                        onChange = { v -> onUpdate { it.copy(dynamicColor = v) } },
-                    )
                     ChoiceRow(
                         label = "Text size",
                         options = listOf(0.9f to "Small", 1f to "Normal", 1.15f to "Large", 1.3f to "Larger"),
@@ -107,12 +132,6 @@ fun SettingsScreen(
                         options = Density.entries.map { it to it.label },
                         selected = settings.density,
                         onSelect = { v -> onUpdate { it.copy(density = v) } },
-                    )
-                    ToggleRow(
-                        label = "High contrast",
-                        hint = "Pushes text and background apart",
-                        checked = settings.highContrast,
-                        onChange = { v -> onUpdate { it.copy(highContrast = v) } },
                     )
                     ToggleRow(
                         label = "Reduce motion",
@@ -172,6 +191,26 @@ fun SettingsScreen(
                         selected = settings.autoBackup,
                         onSelect = { v -> onUpdate { it.copy(autoBackup = v) } },
                     )
+                    LinkRow(
+                        label = "Backup folder",
+                        value = settings.autoBackupFolderName.ifBlank { "Not chosen" },
+                        onClick = { folderPicker.launch(null) },
+                    )
+                    AutoBackupStatusRow(settings)
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+                    ) {
+                        MonoButton(
+                            label = "Back up now",
+                            onClick = onBackupNow,
+                            // A button that writes a file has nothing to write into
+                            // until a folder is chosen, so it says so by being off.
+                            enabled = settings.autoBackupFolderUri.isNotBlank(),
+                            filled = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    Hairline(Modifier.padding(start = 24.dp, end = 24.dp))
                     LinkRow("Backup & export", "Open", onClick = { onOpen("backup") })
                     LinkRow("Storage", "Open", onClick = { onOpen("storage") })
                     LinkRow("Change history", "Open", onClick = { onOpen("audit") })
@@ -367,9 +406,59 @@ internal fun LinkRow(label: String, value: String, onClick: () -> Unit) {
     Hairline(Modifier.padding(start = 24.dp, end = 24.dp))
 }
 
+/**
+ * The two lines that make the setting believable: when it last ran, and what it said.
+ *
+ * A bare timestamp is not enough. If the last run failed the reason has to sit next
+ * to the date, otherwise "Last backup: yesterday" is a lie the user cannot check.
+ */
 @Composable
-private fun CurrencyDialog(
-    symbol: String,
+private fun AutoBackupStatusRow(settings: AppSettings) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MonoLabel(
+                text = "LAST BACKUP",
+                color = Palette.Muted,
+                size = 8,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = lastBackupText(settings.lastAutoBackupAt),
+                fontSize = 13.sp,
+                color = Palette.Muted,
+            )
+        }
+        val result = settings.lastAutoBackupResult
+        if (result.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = result,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                // Green for a written file, muted for a reason. The colour is the
+                // only place the two cases are allowed to look different.
+                color = if (result.startsWith("ok ")) Palette.Gave else Palette.Owed,
+            )
+        }
+    }
+}
+
+/** "Never", "just now", "3 hours ago", "6 Dec 2026". */
+private fun lastBackupText(at: Long): String {
+    if (at <= 0L) return "Never"
+    val elapsed = System.currentTimeMillis() - at
+    if (elapsed < 60_000L) return "just now"
+    val minutes = elapsed / 60_000L
+    if (minutes < 60L) return "$minutes min ago"
+    val hours = minutes / 60L
+    if (hours < 24L) return if (hours == 1L) "1 hour ago" else "$hours hours ago"
+    val days = hours / 24L
+    if (days < 7L) return if (days == 1L) "yesterday" else "$days days ago"
+    return java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.getDefault()).format(java.util.Date(at))
+}
+
+@Composable
+private fun CurrencyDialog(    symbol: String,
     code: String,
     onSave: (String, String) -> Unit,
     onDismiss: () -> Unit,

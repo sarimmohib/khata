@@ -71,6 +71,7 @@ import com.sarim.khata.ui.components.EmptyNote
 import com.sarim.khata.ui.components.Hairline
 import com.sarim.khata.ui.components.InkSheet
 import com.sarim.khata.ui.components.MonoButton
+import com.sarim.khata.ui.components.KhataSnackbarHost
 import com.sarim.khata.ui.components.MonoLabel
 import com.sarim.khata.ui.components.ScreenHeader
 import com.sarim.khata.ui.components.SheetAction
@@ -203,7 +204,7 @@ fun ItemsScreen(
             bottomInset = 24.dp,
         )
 
-        SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
+        KhataSnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
     }
 
     contextItem?.let { target ->
@@ -509,7 +510,16 @@ private fun ItemEditorSheet(
                     }
                 }
 
-                Field("WHO", person?.name ?: "choose a person", person == null) { showPersonPicker = true }
+                // The person field is a picker, not a text box. Routing it through the
+                // text Field meant tapping it only focused an input, and the picker never
+                // opened - the one control you must use to save was dead.
+                PickerField(
+                    label = "WHO",
+                    value = person?.name,
+                    placeholder = "choose a person",
+                    isError = person == null,
+                    onClick = { showPersonPicker = true },
+                )
                 Field("WHAT IS IT", "e.g. drill, charger, book", false, name) { name = it }
                 Field("DETAILS", "optional", false, description) { description = it }
                 Row(
@@ -617,6 +627,46 @@ private fun ItemEditorSheet(
             },
             dismissButton = { TextButton(onClick = { showDuePicker = false }) { Text("Cancel") } },
         ) { DatePicker(state = pickerState) }
+    }
+}
+
+@Composable
+private fun PickerField(
+    label: String,
+    value: String?,
+    placeholder: String,
+    isError: Boolean,
+    onClick: () -> Unit,
+) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+        MonoLabel(label, color = if (isError) MaterialTheme.colorScheme.error else Palette.Muted, size = 8)
+        Spacer(Modifier.height(5.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 46.dp)
+                .leafBlock(
+                    Palette.Accents[2],
+                    if (isError) MaterialTheme.colorScheme.error else Palette.Faint,
+                    radius = 20.dp,
+                    tight = 6.dp,
+                )
+                .clickable(onClick = onClick)
+                .padding(start = 18.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = value ?: placeholder,
+                fontSize = 14.sp,
+                color = when {
+                    value != null -> Palette.Ink
+                    isError -> MaterialTheme.colorScheme.error
+                    else -> Palette.Faint
+                },
+                modifier = Modifier.weight(1f),
+            )
+            Text("CHOOSE", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = Palette.Muted)
+        }
     }
 }
 

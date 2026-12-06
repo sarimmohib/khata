@@ -603,6 +603,9 @@ private fun FilterSheet(
                         Chip("Has due date", filter.onlyWithDueDate) {
                             onUpdate { it.copy(onlyWithDueDate = !it.onlyWithDueDate) }
                         }
+                        Chip("Has attachments", filter.onlyWithAttachments) {
+                            onUpdate { it.copy(onlyWithAttachments = !it.onlyWithAttachments) }
+                        }
                     }
                 }
 

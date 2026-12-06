@@ -53,7 +53,7 @@ data class HomeState(
     val people: List<PersonWithBalance> = emptyList(),
     val query: String = "",
     val filter: PersonFilter = PersonFilter.ALL,
-    val sort: PersonSort = PersonSort.BALANCE_DESC,
+    val sort: PersonSort = PersonSort.MOST_UNSETTLED,
     val isLoading: Boolean = true,
 ) {
     val totalGave: Long get() = people.sumOf { it.gave }
@@ -80,6 +80,14 @@ data class HomeState(
                 matchesFilter && Text.matchesAllWords(row.person.name, query)
             }
             return when (sort) {
+                // Most unsettled first, in either direction: whoever you owe 3000 ranks
+                // above whoever owes you 100, because both are money still moving. A
+                // signed sort would bury the person you owe most at the bottom.
+                PersonSort.MOST_UNSETTLED -> filtered.sortedWith(
+                    compareByDescending<PersonWithBalance> { it.person.favorite }
+                        .thenByDescending { kotlin.math.abs(it.net) }
+                        .thenBy { it.person.name.lowercase() }
+                )
                 PersonSort.BALANCE_DESC -> filtered.sortedWith(
                     compareByDescending<PersonWithBalance> { it.person.favorite }
                         .thenByDescending { it.net }
@@ -224,7 +232,7 @@ class KhataViewModel(app: Application) : AndroidViewModel(app) {
 
     private val homeQuery = MutableStateFlow("")
     private val homeFilter = MutableStateFlow(PersonFilter.ALL)
-    private val homeSort = MutableStateFlow(PersonSort.BALANCE_DESC)
+    private val homeSort = MutableStateFlow(PersonSort.MOST_UNSETTLED)
 
     val home: StateFlow<HomeState> = combine(
         repository.observePeopleWithBalances(),
@@ -244,19 +252,12 @@ class KhataViewModel(app: Application) : AndroidViewModel(app) {
         ledgerFilter,
         repository.observePresets(),
         ledgerSelected,
-    ) { entries, people, filter, presets, selected ->
-        val names = people.associate { it.id to it.name }
-        val ledgerEntries = entries.map { it.toLedger() }
-        val rows = Ledger.runningBalanceNewestFirst(ledgerEntries).map { row ->
-            LedgerRow(
-                entry = row.entry.toRowEntity(),
-                personName = names[row.entry.personId].orEmpty(),
-                runningBalance = row.runningBalance,
-                paid = row.paid,
-                remaining = row.remaining,
-                attachmentCount = 0,
-            )
-        }
+    ) { _, _, filter, presets, selected ->
+        // The repository already counts every entry's attachments when it builds
+        // the book-wide rows, so those counts reach the list instead of being lost.
+        // Without them the attach badge never shows and the attachments filter has
+        // no ids to match against.
+        val rows = repository.allLedgerRows()
         LedgerState(rows, filter, presets, selected, isLoading = false)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LedgerState())
 
@@ -401,6 +402,86 @@ class KhataViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Creates a recurring rule from the editor sheet. */
+    fun createRecurring(
+        personId: String,
+        amount: Long,
+        direction: String,
+        unit: String,
+        interval: Int,
+        nextDate: Long,
+        note: String,
+    ) {
+        viewModelScope.launch {
+            runCatching {
+                repository.addRecurringRule(
+                    personId = personId,
+                    amount = amount,
+                    direction = Direction.fromStorage(direction),
+                    category = Categories.OTHER,
+                    tags = emptyList(),
+                    note = note.trim(),
+                    unit = runCatching { com.sarim.khata.domain.RecurrenceUnit.valueOf(unit) }
+                        .getOrDefault(com.sarim.khata.domain.RecurrenceUnit.MONTHLY),
+                    interval = interval.coerceAtLeast(1),
+                    nextDate = nextDate,
+                )
+            }.onSuccess { say("Rule added") }
+                .onFailure { say(it.message ?: "Could not add that rule") }
+        }
+    }
+
+    /** Creates a reminder from the editor sheet. */
+    fun createReminder(title: String, fireAtMillis: Long, personId: String?) {
+        viewModelScope.launch {
+            runCatching {
+                repository.addReminder(
+                    title = title.trim(),
+                    fireAt = fireAtMillis,
+                    type = if (personId != null) "PERSON" else "GENERAL",
+                    personId = personId,
+                )
+            }.onSuccess { say("Reminder set") }
+                .onFailure { say(it.message ?: "Could not set that reminder") }
+        }
+    }
+
+    /**
+     * Runs an automatic backup now, if a folder has been chosen.
+     *
+     * Reports the real outcome rather than assuming success: a backup that silently
+     * fails is worse than one that never ran, because the user believes they are safe.
+     */
+    fun backupNow() {
+        viewModelScope.launch {
+            val current = settings.value
+            if (current.autoBackupFolderUri.isBlank()) {
+                say("Choose a backup folder first")
+                return@launch
+            }
+            val result = com.sarim.khata.backup.AutoBackup.runNow(
+                context = getApplication(),
+                repository = repository,
+                settings = current,
+            )
+            say(result)
+        }
+    }
+
+    /** Called at startup: runs an automatic backup when one is due. */
+    fun runAutoBackupIfDue() {
+        viewModelScope.launch {
+            val current = settings.value
+            if (current.autoBackupFolderUri.isBlank()) return@launch
+            if (!com.sarim.khata.backup.AutoBackup.isDue(current, System.currentTimeMillis())) return@launch
+            com.sarim.khata.backup.AutoBackup.runNow(
+                context = getApplication(),
+                repository = repository,
+                settings = current,
+            )
+        }
+    }
+
     fun runDueRecurring() {
         viewModelScope.launch {
             val posted = repository.runDueRecurring()
@@ -480,17 +561,14 @@ class KhataViewModel(app: Application) : AndroidViewModel(app) {
                         repository.observeEntries(personId),
                     ) { person, entries -> person to entries }
                         .collect { (person, entries) ->
-                            val ledgerEntries = entries.map { it.toLedger() }
-                            val rows = Ledger.runningBalanceNewestFirst(ledgerEntries).map { row ->
-                                LedgerRow(
-                                    entry = row.entry.toRowEntity(),
-                                    personName = person?.name.orEmpty(),
-                                    runningBalance = row.runningBalance,
-                                    paid = row.paid,
-                                    remaining = row.remaining,
-                                    attachmentCount = 0,
-                                )
-                            }
+                            // The repository's row builder takes the attachment counts, so
+                            // they are passed in rather than thrown away: the badge on a
+                            // row only means something when the count is real.
+                            val entryIds = entries.map { it.id }.toSet()
+                            val attachmentCounts = repository.attachmentIds()
+                                .filter { it in entryIds }
+                                .associateWith { repository.attachmentsFor(it).size }
+                            val rows = repository.ledgerRows(personId, attachmentCounts)
                             val query = personQueries.value[personId].orEmpty()
                             flow.value = PersonState(person, rows, query, isLoading = false)
                         }
@@ -504,6 +582,10 @@ class KhataViewModel(app: Application) : AndroidViewModel(app) {
             flow.value = flow.value.copy(query = value)
         }
     }
+
+    /** Loads one stored person for the editor. */
+    suspend fun loadPersonForEdit(id: String): com.sarim.khata.data.PersonEntity? =
+        repository.person(id)
 
     fun addPerson(draft: PersonDraft, onDone: (String) -> Unit = {}) {
         viewModelScope.launch {

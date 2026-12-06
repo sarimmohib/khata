@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -479,7 +480,9 @@ fun DuplicatesScreen(
                     )
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MonoButton("Keep both", {})
+                        // Only the action that does something is offered. "Keep both"
+                        // used to sit here with an empty handler: the pair would stay
+                        // in the list, so it looked like a decision that was never taken.
                         MonoButton("Delete the newer", { onDelete(b.id) }, filled = true)
                     }
                 }
@@ -495,6 +498,11 @@ fun ReconcileScreen(
     balances: Map<String, Long>,
     onBack: () -> Unit,
 ) {
+    // The tick lives at screen level, keyed by person id. Declared inside items() it
+    // was remembered per row instance and thrown away as soon as the row scrolled out
+    // of the viewport, so a person you had checked came back unchecked.
+    val tickedIds = remember { mutableStateMapOf<String, Boolean>() }
+
     Column(Modifier.fillMaxSize().background(Palette.Bone)) {
         ScreenHeader(
             title = "Reconcile",
@@ -517,7 +525,7 @@ fun ReconcileScreen(
                 )
             }
             items(people, key = { it.id }) { person ->
-                var ticked by remember { mutableStateOf(false) }
+                val ticked = tickedIds[person.id] == true
                 val balance = balances[person.id] ?: 0L
                 Row(
                     Modifier
@@ -527,7 +535,7 @@ fun ReconcileScreen(
                             if (ticked) Palette.GaveWash else Palette.Accents[2],
                             if (ticked) Palette.Gave else Palette.Faint,
                         )
-                        .clickable { ticked = !ticked }
+                        .clickable { tickedIds[person.id] = !ticked }
                         .padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

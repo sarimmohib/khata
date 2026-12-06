@@ -103,9 +103,9 @@ data class InsightsState(
             return names.mapIndexed { i, name -> name to counts[i] }
         }
 
-    /** How old the open receivables are. */
-    val receivableAgeing get() = Ledger.ageing(rows.map { it.entry.toLedger() }, Direction.GAVE)
-    val payableAgeing get() = Ledger.ageing(rows.map { it.entry.toLedger() }, Direction.TOOK)
+    /** How old the open receivables are, inside the chosen period like every other figure. */
+    val receivableAgeing get() = Ledger.ageing(inPeriod.map { it.entry.toLedger() }, Direction.GAVE)
+    val payableAgeing get() = Ledger.ageing(inPeriod.map { it.entry.toLedger() }, Direction.TOOK)
 
     /** The same period one step earlier, for the comparison line. */
     val previousNet: Long?
