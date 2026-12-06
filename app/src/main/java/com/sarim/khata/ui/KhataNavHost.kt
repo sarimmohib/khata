@@ -251,6 +251,7 @@ fun KhataNavHost(
                     ) { entry ->
                         val personId = entry.arguments?.getString("personId").orEmpty()
                         val state by viewModel.personState(personId).collectAsStateWithLifecycle()
+                        var showPinnedNotePrompt by remember { mutableStateOf(false) }
                         PersonScreen(
                             state = state,
                             settings = settings,
@@ -284,7 +285,23 @@ fun KhataNavHost(
                                     }.onFailure { viewModel.say("No dialer available") }
                                 }
                             },
+                            onCopyBalance = { viewModel.copyBalance(personId) },
+                            onSetPinnedNote = { showPinnedNotePrompt = true },
                         )
+                        if (showPinnedNotePrompt) {
+                            com.sarim.khata.ui.common.TextPromptDialog(
+                                title = "Pinned note",
+                                label = "Shown at the top of this person's page",
+                                initial = state.person?.pinnedNote.orEmpty(),
+                                confirmLabel = "Save",
+                                allowBlank = true,
+                                onConfirm = { text ->
+                                    viewModel.setPinnedNote(personId, text)
+                                    showPinnedNotePrompt = false
+                                },
+                                onDismiss = { showPinnedNotePrompt = false },
+                            )
+                        }
                     }
 
                     composable(

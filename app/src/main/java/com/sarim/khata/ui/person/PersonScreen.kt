@@ -69,6 +69,7 @@ import com.sarim.khata.domain.Money
 import com.sarim.khata.ui.PersonState
 import com.sarim.khata.ui.components.AmountColumn
 import com.sarim.khata.ui.components.Avatar
+import com.sarim.khata.ui.components.KhataSnackbarHost
 import com.sarim.khata.ui.components.BottomAction
 import com.sarim.khata.ui.components.EmptyNote
 import com.sarim.khata.ui.components.Hairline
@@ -111,6 +112,8 @@ fun PersonScreen(
     onDeletePerson: () -> Unit,
     onShare: (String) -> Unit,
     onCall: () -> Unit,
+    onCopyBalance: (() -> Unit)? = null,
+    onSetPinnedNote: (() -> Unit)? = null,
 ) {
     val person = state.person
     var showMenu by remember { mutableStateOf(false) }
@@ -225,7 +228,7 @@ fun PersonScreen(
             bottomInset = 24.dp,
         )
 
-        SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
+        KhataSnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
     }
 
     if (showMenu) {
@@ -233,6 +236,15 @@ fun PersonScreen(
             title = person?.name ?: "Person",
             actions = buildList {
                 add(SheetAction("Edit person") { onEditPerson() })
+                if (onCopyBalance != null) {
+                    add(SheetAction("Copy balance") { onCopyBalance() })
+                }
+                if (onSetPinnedNote != null) {
+                    val hasNote = person?.pinnedNote?.isNotBlank() == true
+                    add(SheetAction(if (hasNote) "Edit pinned note" else "Pin a note") {
+                        onSetPinnedNote()
+                    })
+                }
                 add(SheetAction("Share card") { onShare("card") })
                 add(SheetAction("Share statement") { onShare("text") })
                 add(SheetAction("Export statement (PDF)") { onShare("pdf") })
