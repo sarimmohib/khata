@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +54,38 @@ class MainActivity : AppCompatActivity() {
             val lockState = remember { com.sarim.khata.security.LockState(this) }
             var locked by remember { mutableStateOf(false) }
             var lockError by remember { mutableStateOf<String?>(null) }
+
+            // Re-check the lock every time the app comes back to the foreground.
+            // Without this the PIN was only ever asked once per process: backgrounding
+            // and returning walked straight past it, which made the lock decorative.
+            val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+            DisposableEffect(lifecycleOwner) {
+                val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                    when (event) {
+                        androidx.lifecycle.Lifecycle.Event.ON_STOP -> {
+                            // Remember when we left, so the timeout is measured from here.
+                            lockState.lastBackgroundedAt = System.currentTimeMillis()
+                        }
+                        androidx.lifecycle.Lifecycle.Event.ON_START -> {
+                            val current = vm.settings.value
+                            if (current.lockEnabled && current.pinHash.isNotBlank()) {
+                                locked = com.sarim.khata.security.LockPolicy.shouldLock(
+                                    lastInteractionAt = lockState.lastInteractionAt,
+                                    lastBackgroundedAt = lockState.lastBackgroundedAt,
+                                    now = System.currentTimeMillis(),
+                                    timeoutSeconds = current.lockTimeoutSeconds,
+                                    lockOnScreenOff = current.lockOnScreenOff,
+                                    screenWasOff = lockState.screenWasOff,
+                                )
+                                lockState.screenWasOff = false
+                            }
+                        }
+                        else -> Unit
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+            }
 
             // Decide once, on first composition, whether a PIN is needed.
             LaunchedEffect(settings.lockEnabled, settings.pinHash) {
