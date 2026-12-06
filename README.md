@@ -76,12 +76,23 @@ The CSV export uses the same columns as the reference spreadsheet:
 
 This is a work in progress. `docs/FEATURES.md` lists all 300 planned features with
 their real status, and `docs/ARCHITECTURE.md` explains how the app is put together.
-The screens under **More** that are not built yet say so when you open them.
+The few screens under **More** that are not built yet say so when you open them.
+
+## The design language
+
+The visual system behind this app is documented separately at
+**[khata-design](https://github.com/sarimmohib/khata-design)** — colour generated
+from hue angles, one asymmetric surface, and the motion and performance decisions
+that follow from them.
 
 ## Privacy
 
 No `INTERNET` permission. No analytics, no ads, no account. The database and any
 attachments stay on the device unless you export them yourself.
+
+Because there is no internet access, the app cannot check for or download its own
+updates. **More → Updates** explains this and opens the releases page; you download
+the APK and install it yourself.
 
 ## Licence
 
