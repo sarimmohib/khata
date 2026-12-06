@@ -297,6 +297,7 @@ private fun Modifier.androidxBorder(active: Boolean): Modifier =
 @Composable
 fun MergePeopleScreen(
     people: List<PersonEntity>,
+    similarPairs: List<Pair<PersonEntity, PersonEntity>>,
     onBack: () -> Unit,
     onMerge: (String, String) -> Unit,
 ) {
@@ -324,6 +325,40 @@ fun MergePeopleScreen(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(bottom = 32.dp),
         ) {
+            if (similarPairs.isNotEmpty()) {
+                item {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .leafBlock(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.error)
+                            .padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+                    ) {
+                        MonoLabel("THESE LOOK LIKE THE SAME PERSON", color = MaterialTheme.colorScheme.error, size = 8)
+                        Spacer(Modifier.height(8.dp))
+                        similarPairs.forEach { (a, b) ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        fromId = a.id
+                                        intoId = b.id
+                                    }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "${a.name} + ${b.name}",
+                                    fontSize = 14.sp,
+                                    color = Palette.Ink,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text("MERGE", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
+            }
             item {
                 MonoLabel(
                     text = "MERGE THIS PERSON",

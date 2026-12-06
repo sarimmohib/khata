@@ -547,8 +547,11 @@ fun KhataNavHost(
                     }
 
                     composable(Routes.MERGE) {
+                        val similar by viewModel.similarPeople.collectAsStateWithLifecycle()
+                        LaunchedEffect(Unit) { viewModel.findSimilarPeople() }
                         MergePeopleScreen(
                             people = people,
+                            similarPairs = similar,
                             onBack = { navController.popBackStack() },
                             onMerge = viewModel::mergePeople,
                         )

@@ -1665,6 +1665,7 @@ class KhataViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { _similarPeople.value = repository.peopleWithSimilarNames() }
     }
 
+
     fun deleteDuplicate(id: String) {
         viewModelScope.launch { repository.deleteEntry(id); findDuplicates() }
     }
