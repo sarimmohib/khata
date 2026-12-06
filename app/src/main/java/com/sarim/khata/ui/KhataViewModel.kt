@@ -903,16 +903,8 @@ class KhataViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { repository.restoreEntry(id) }
     }
 
-    fun permanentlyDeleteEntry(id: String) {
-        viewModelScope.launch { repository.permanentlyDeleteEntry(id) }
-    }
-
     fun restorePerson(id: String) {
         viewModelScope.launch { repository.restorePerson(id) }
-    }
-
-    fun permanentlyDeletePerson(id: String) {
-        viewModelScope.launch { repository.permanentlyDeletePerson(id) }
     }
 
     fun emptyTrash() {
@@ -1003,9 +995,6 @@ class KhataViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---- Split ------------------------------------------------------------
-
-    fun previewSplit(total: Long, method: SplitMethod, participants: List<SplitParticipant>, payerId: String?): SplitResult =
-        Split.compute(total, method, participants, payerId)
 
     fun postSplit(total: Long, method: SplitMethod, participants: List<SplitParticipant>, payerId: String?) {
         viewModelScope.launch {
@@ -1646,10 +1635,6 @@ class KhataViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun runIntegrityCheck() {
-        viewModelScope.launch { _integrity.value = repository.integrityCheck() }
-    }
-
     fun vacuum() {
         viewModelScope.launch {
             repository.vacuum()
@@ -1668,10 +1653,6 @@ class KhataViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteDuplicate(id: String) {
         viewModelScope.launch { repository.deleteEntry(id); findDuplicates() }
-    }
-
-    fun pruneAudit() {
-        viewModelScope.launch { repository.pruneAudit() }
     }
 
     fun clearAudit() {
