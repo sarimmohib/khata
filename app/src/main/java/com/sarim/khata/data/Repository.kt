@@ -19,6 +19,7 @@ import com.sarim.khata.domain.ItemSummary
 import com.sarim.khata.domain.Ledger
 import com.sarim.khata.domain.LedgerEntry
 import com.sarim.khata.domain.RecurrenceUnit
+import com.sarim.khata.domain.Recurring
 import com.sarim.khata.domain.Text
 import com.sarim.khata.domain.toItemRow
 import kotlinx.coroutines.flow.Flow
@@ -697,6 +698,76 @@ class Repository(
 
     suspend fun itemTags(): List<String> =
         items.distinctTagBlobs().flatMap { Json.decodeList(it) }.distinct().sorted()
+
+    // ---- Trash ------------------------------------------------------------
+
+    fun observeTrashedEntries(): Flow<List<EntryEntity>> = entries.observeTrashed()
+    fun observeTrashedPeople(): Flow<List<PersonEntity>> = people.observeTrashed()
+
+    suspend fun purgeEntry(id: String) {
+        entries.byId(id)?.let { entries.hardDelete(it) }
+        log("ENTRY_PURGED", "ENTRY", id, "Deleted forever")
+    }
+
+    suspend fun purgePerson(id: String) {
+        people.byId(id)?.let { people.hardDelete(it) }
+        log("PERSON_PURGED", "PERSON", id, "Deleted forever")
+    }
+
+    // ---- Templates, recurring, splits -------------------------------------
+
+    suspend fun skipRecurring(id: String) {
+        val rule = recurring.byId(id) ?: return
+        val unit = runCatching { RecurrenceUnit.valueOf(rule.unit) }.getOrNull() ?: return
+        val next = Recurring.nextDate(rule.nextDate, unit, rule.interval, rule.endDate) ?: return
+        recurring.upsert(rule.copy(nextDate = next, skipCount = rule.skipCount + 1))
+        log("RECURRING_SKIPPED", "RECURRING", id, "Skipped to $next")
+    }
+
+    /**
+     * Posts one entry per person from a split.
+     *
+     * When someone else paid, each of the others gets an entry in the direction
+     * opposite to the payer, which is what makes the shares work out.
+     */
+    suspend fun postSplit(
+        total: Long,
+        method: com.sarim.khata.domain.SplitMethod,
+        participants: List<com.sarim.khata.domain.SplitParticipant>,
+        payerId: String?,
+    ): Int {
+        require(total > 0L) { "A split needs a total." }
+        val result = com.sarim.khata.domain.Split.compute(total, method, participants, payerId)
+        require(result.isBalanced) { "The shares do not add up to the total." }
+        require(result.shares.isNotEmpty()) { "Nobody is in the split." }
+
+        val now = clock.nowMillis()
+        val today = clock.todayEpochDay()
+        val groupId = UUID.randomUUID().toString()
+        val rows = result.shares.map { share ->
+            // If I paid, everyone else owes me. If they paid, I owe them.
+            val direction = if (payerId == null) Direction.GAVE else Direction.TOOK
+            EntryEntity(
+                id = UUID.randomUUID().toString(),
+                personId = share.personId,
+                amount = share.amount,
+                direction = direction.storage,
+                kind = EntryKind.SPLIT.storage,
+                category = Categories.OTHER,
+                tags = Json.encodeList(listOf("split")),
+                note = "Split of ${com.sarim.khata.domain.Money.toPlain(total)}",
+                date = today,
+                dueDate = null,
+                createdAt = now,
+                updatedAt = now,
+                links = Json.encodeList(listOf(groupId)),
+                splitGroupId = groupId,
+            )
+        }
+        entries.insertAll(rows)
+        log("SPLIT_POSTED", "ENTRY", groupId, "Split into ${rows.size} entries")
+        return rows.size
+    }
 
     // ---- Categories -------------------------------------------------------
 

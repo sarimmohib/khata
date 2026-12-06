@@ -87,25 +87,25 @@ Legend: **G** = "I gave" side, **T** = "I took" side.
 | # | Feature | Status | Where |
 |---|---|---|---|
 | 61 | Search people by name | Planned | `ui/home/HomeScreen.kt` |
-| 62 | Search entries by note, tag, category, person, amount | Planned | `ui/search/SearchScreen.kt` |
+| 62 | Search entries by note, tag, category, person, amount | Done | `ui/search/SearchScreen.kt` |
 | 63 | Global search across everything | Planned | `ui/search/SearchScreen.kt` |
 | 64 | Filter person list: owes me / I owe / settled / all | Planned | `ui/home/HomeScreen.kt` |
 | 65 | Filter entries by direction | Planned | `ui/ledger/LedgerScreen.kt` |
-| 66 | Filter entries by category | Planned | `ui/ledger/LedgerScreen.kt` |
-| 67 | Filter entries by tag | Planned | `ui/ledger/LedgerScreen.kt` |
-| 68 | Filter entries by date range | Planned | `ui/ledger/LedgerScreen.kt` |
-| 69 | Filter entries by amount range | Planned | `ui/ledger/LedgerScreen.kt` |
-| 70 | Filter entries with a due date / overdue only | Planned | `ui/ledger/LedgerScreen.kt` |
-| 71 | Filter entries by person | Planned | `ui/ledger/LedgerScreen.kt` |
-| 72 | Filter to settlements only | Planned | `ui/ledger/LedgerScreen.kt` |
-| 73 | Filter to entries with attachments | Planned | `ui/ledger/LedgerScreen.kt` |
+| 66 | Filter entries by category | Done | `ui/ledger/LedgerScreen.kt` |
+| 67 | Filter entries by tag | Done | `ui/ledger/LedgerScreen.kt` |
+| 68 | Filter entries by date range | Done | `ui/ledger/LedgerScreen.kt` |
+| 69 | Filter entries by amount range | Done | `ui/ledger/LedgerScreen.kt` |
+| 70 | Filter entries with a due date / overdue only | Done | `ui/ledger/LedgerScreen.kt` |
+| 71 | Filter entries by person | Done | `ui/ledger/LedgerScreen.kt` |
+| 72 | Filter to settlements only | Done | `ui/ledger/LedgerScreen.kt` |
+| 73 | Filter to entries with attachments | Done | `ui/ledger/LedgerScreen.kt` |
 | 74 | Filter presets saved by the user | Planned | `ui/ledger/FilterPresets.kt` |
 | 75 | Sort people by balance (high to low, low to high) | Planned | `ui/home/HomeScreen.kt` |
 | 76 | Sort people by name | Planned | `ui/home/HomeScreen.kt` |
 | 77 | Sort people by recent activity | Planned | `ui/home/HomeScreen.kt` |
 | 78 | Sort people by oldest balance | Planned | `ui/home/HomeScreen.kt` |
-| 79 | Sort entries by date, amount, person | Planned | `ui/ledger/LedgerScreen.kt` |
-| 80 | Group entries by day / week / month / person | Planned | `ui/ledger/LedgerScreen.kt` |
+| 79 | Sort entries by date, amount, person | Done | `ui/ledger/LedgerScreen.kt` |
+| 80 | Group entries by day / week / month / person | Done | `ui/ledger/LedgerScreen.kt` |
 
 ## D. Insights and reports (81–110)
 
@@ -113,22 +113,22 @@ Legend: **G** = "I gave" side, **T** = "I took" side.
 |---|---|---|---|
 | 81 | Dashboard: net, total given, total taken | Planned | `ui/insights/InsightsScreen.kt` |
 | 82 | Dashboard: counts of people owing / owed / settled | Planned | `ui/insights/InsightsScreen.kt` |
-| 83 | Time series of given vs taken per month | Planned | `ui/insights/Charts.kt` |
-| 84 | Category breakdown (donut) for given | Planned | `ui/insights/Charts.kt` |
-| 85 | Category breakdown (donut) for taken | Planned | `ui/insights/Charts.kt` |
-| 86 | Top people by absolute balance | Planned | `ui/insights/InsightsScreen.kt` |
-| 87 | Top categories by volume | Planned | `ui/insights/InsightsScreen.kt` |
-| 88 | Ageing of receivables: 0–7, 8–30, 31–90, 90+ days | Planned | `ui/insights/InsightsScreen.kt` |
-| 89 | Ageing of payables with the same buckets | Planned | `ui/insights/InsightsScreen.kt` |
-| 90 | Average entry amount | Planned | `ui/insights/InsightsScreen.kt` |
-| 91 | Largest single entry | Planned | `ui/insights/InsightsScreen.kt` |
-| 92 | Most frequent person | Planned | `ui/insights/InsightsScreen.kt` |
-| 93 | Most frequent tag | Planned | `ui/insights/InsightsScreen.kt` |
-| 94 | Entries per weekday | Planned | `ui/insights/InsightsScreen.kt` |
-| 95 | Period selector: this week / month / quarter / year / all | Planned | `ui/insights/InsightsScreen.kt` |
-| 96 | Compare period to previous period | Planned | `ui/insights/InsightsScreen.kt` |
-| 97 | Per-person statement: opening balance, entries, closing balance | Planned | `ui/report/StatementScreen.kt` |
-| 98 | Statement for a date range | Planned | `ui/report/StatementScreen.kt` |
+| 83 | Time series of given vs taken per month | Done | `ui/insights/Charts.kt` |
+| 84 | Category breakdown (donut) for given | Done | `ui/insights/Charts.kt` |
+| 85 | Category breakdown (donut) for taken | Done | `ui/insights/Charts.kt` |
+| 86 | Top people by absolute balance | Done | `ui/insights/InsightsScreen.kt` |
+| 87 | Top categories by volume | Done | `ui/insights/InsightsScreen.kt` |
+| 88 | Ageing of receivables: 0–7, 8–30, 31–90, 90+ days | Done | `ui/insights/InsightsScreen.kt` |
+| 89 | Ageing of payables with the same buckets | Done | `ui/insights/InsightsScreen.kt` |
+| 90 | Average entry amount | Done | `ui/insights/InsightsScreen.kt` |
+| 91 | Largest single entry | Done | `ui/insights/InsightsScreen.kt` |
+| 92 | Most frequent person | Done | `ui/insights/InsightsScreen.kt` |
+| 93 | Most frequent tag | Done | `ui/insights/InsightsScreen.kt` |
+| 94 | Entries per weekday | Done | `ui/insights/InsightsScreen.kt` |
+| 95 | Period selector: this week / month / quarter / year / all | Done | `ui/insights/InsightsScreen.kt` |
+| 96 | Compare period to previous period | Done | `ui/insights/InsightsScreen.kt` |
+| 97 | Per-person statement: opening balance, entries, closing balance | Done | `ui/report/StatementScreen.kt` |
+| 98 | Statement for a date range | Done | `ui/report/StatementScreen.kt` |
 | 99 | Monthly summary report | Planned | `ui/report/ReportScreen.kt` |
 | 100 | Person-wise summary report | Planned | `ui/report/ReportScreen.kt` |
 | 101 | Category-wise summary report | Planned | `ui/report/ReportScreen.kt` |
@@ -137,10 +137,10 @@ Legend: **G** = "I gave" side, **T** = "I took" side.
 | 104 | Settlement report: how much was settled in a period | Planned | `ui/report/ReportScreen.kt` |
 | 105 | Overdue report with days overdue | Planned | `ui/report/ReportScreen.kt` |
 | 106 | Zero-balance report (fully settled people) | Planned | `ui/report/ReportScreen.kt` |
-| 107 | Report export to PDF | Planned | `report/PdfExporter.kt` |
-| 108 | Report export to CSV | Planned | `report/CsvExporter.kt` |
-| 109 | Report export to plain text | Planned | `report/TextExporter.kt` |
-| 110 | Report share via Android share sheet | Planned | `report/Share.kt` |
+| 107 | Report export to PDF | Done | `report/PdfExporter.kt` |
+| 108 | Report export to CSV | Done | `report/CsvExporter.kt` |
+| 109 | Report export to plain text | Done | `report/TextExporter.kt` |
+| 110 | Report share via Android share sheet | Done | `report/Share.kt` |
 
 ## E. Backup, import, export (111–140)
 
@@ -192,11 +192,11 @@ Legend: **G** = "I gave" side, **T** = "I took" side.
 | 149 | Notification channel with user-controlled importance | Planned | `reminder/Notifications.kt` |
 | 150 | Per-reminder time of day | Planned | `data/Entities.kt` |
 | 151 | Quiet hours | Planned | `data/Settings.kt` |
-| 152 | Recurring entries (weekly / monthly / custom interval) | Planned | `domain/Recurring.kt` |
-| 153 | Recurring entry generates the next entry automatically | Planned | `reminder/RecurringWorker.kt` |
-| 154 | Recurring rule edit and stop | Planned | `ui/manage/RecurringScreen.kt` |
-| 155 | Recurring rule preview of the next occurrences | Planned | `ui/manage/RecurringScreen.kt` |
-| 156 | Skip the next occurrence | Planned | `ui/manage/RecurringScreen.kt` |
+| 152 | Recurring entries (weekly / monthly / custom interval) | Done | `domain/Recurring.kt` |
+| 153 | Recurring entry generates the next entry automatically | Done | `reminder/RecurringWorker.kt` |
+| 154 | Recurring rule edit and stop | Done | `ui/manage/RecurringScreen.kt` |
+| 155 | Recurring rule preview of the next occurrences | Done | `ui/manage/RecurringScreen.kt` |
+| 156 | Skip the next occurrence | Done | `ui/manage/RecurringScreen.kt` |
 | 157 | Reminder list screen | Planned | `ui/manage/RemindersScreen.kt` |
 | 158 | Reminder status: pending / fired / done / snoozed | Planned | `data/Entities.kt` |
 | 159 | Boot-completed rescheduling of reminders | Planned | `reminder/BootReceiver.kt` |
@@ -236,19 +236,19 @@ Legend: **G** = "I gave" side, **T** = "I took" side.
 
 | # | Feature | Status | Where |
 |---|---|---|---|
-| 186 | Save an entry as a template | Planned | `ui/manage/TemplatesScreen.kt` |
-| 187 | Apply a template (person, amount, category, tags, note) | Planned | `ui/entry/EntryEditorScreen.kt` |
-| 188 | Edit and delete templates | Planned | `ui/manage/TemplatesScreen.kt` |
-| 189 | Template with a fixed amount or "ask me" | Planned | `data/Entities.kt` |
-| 190 | Split one bill among several people | Planned | `ui/entry/SplitScreen.kt` |
-| 191 | Split equally | Planned | `ui/entry/SplitScreen.kt` |
-| 192 | Split by exact amounts | Planned | `ui/entry/SplitScreen.kt` |
-| 193 | Split by percentage | Planned | `ui/entry/SplitScreen.kt` |
-| 194 | Split by shares / weights | Planned | `ui/entry/SplitScreen.kt` |
-| 195 | Split with a payer who is not the user | Planned | `ui/entry/SplitScreen.kt` |
-| 196 | Remainder handling in splits (paisa-level rounding) | Planned | `domain/Split.kt` |
-| 197 | Split creates one entry per participant | Planned | `domain/Split.kt` |
-| 198 | Split entries are cross-linked | Planned | `data/Entities.kt` |
+| 186 | Save an entry as a template | Done | `ui/manage/TemplatesScreen.kt` |
+| 187 | Apply a template (person, amount, category, tags, note) | Done | `ui/entry/EntryEditorScreen.kt` |
+| 188 | Edit and delete templates | Done | `ui/manage/TemplatesScreen.kt` |
+| 189 | Template with a fixed amount or "ask me" | Done | `data/Entities.kt` |
+| 190 | Split one bill among several people | Done | `ui/entry/SplitScreen.kt` |
+| 191 | Split equally | Done | `ui/entry/SplitScreen.kt` |
+| 192 | Split by exact amounts | Done | `ui/entry/SplitScreen.kt` |
+| 193 | Split by percentage | Done | `ui/entry/SplitScreen.kt` |
+| 194 | Split by shares / weights | Done | `ui/entry/SplitScreen.kt` |
+| 195 | Split with a payer who is not the user | Done | `ui/entry/SplitScreen.kt` |
+| 196 | Remainder handling in splits (paisa-level rounding) | Done | `domain/Split.kt` |
+| 197 | Split creates one entry per participant | Done | `domain/Split.kt` |
+| 198 | Split entries are cross-linked | Done | `data/Entities.kt` |
 | 199 | Bulk select entries | Planned | `ui/ledger/LedgerScreen.kt` |
 | 200 | Bulk delete | Planned | `ui/ledger/LedgerScreen.kt` |
 | 201 | Bulk change category | Planned | `ui/ledger/LedgerScreen.kt` |

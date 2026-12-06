@@ -346,6 +346,81 @@ class KhataViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ---- Trash ------------------------------------------------------------
+
+    val trashedEntries = repository.observeTrashedEntries()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val trashedPeople = repository.observeTrashedPeople()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun restoreTrashedEntry(id: String) {
+        viewModelScope.launch {
+            repository.restoreEntry(id)
+            say("Restored")
+        }
+    }
+
+    fun restoreTrashedPerson(id: String) {
+        viewModelScope.launch {
+            repository.restorePerson(id)
+            say("Restored")
+        }
+    }
+
+    fun purgeEntry(id: String) {
+        viewModelScope.launch {
+            repository.purgeEntry(id)
+            say("Deleted forever")
+        }
+    }
+
+    fun purgePerson(id: String) {
+        viewModelScope.launch {
+            repository.purgePerson(id)
+            say("Deleted forever")
+        }
+    }
+
+    fun applyTemplate(template: com.sarim.khata.data.TemplateEntity) {
+        startNewEntry(
+            personId = template.personId.orEmpty(),
+            direction = Direction.fromStorage(template.direction),
+        )
+        _editor.value = _editor.value.copy(
+            amountText = template.amount?.let { Money.toPlain(it) } ?: "",
+            category = template.category,
+            note = template.note,
+            tags = com.sarim.khata.data.Json.decodeList(template.tags),
+        )
+    }
+
+    fun toggleRecurring(id: String, active: Boolean) {
+        viewModelScope.launch {
+            repository.setRecurringActive(id, active)
+            say(if (active) "Resumed" else "Paused")
+        }
+    }
+
+    fun runDueRecurring() {
+        viewModelScope.launch {
+            val posted = repository.runDueRecurring()
+            say(if (posted > 0) "Posted $posted ${if (posted == 1) "entry" else "entries"}" else "Nothing is due")
+        }
+    }
+
+    fun clearAuditLog() {
+        viewModelScope.launch {
+            repository.clearAudit()
+            say("History cleared")
+        }
+    }
+
+    fun checkIntegrity() {
+        viewModelScope.launch {
+            _integrity.value = repository.integrityCheck()
+        }
+    }
+
     val items: StateFlow<List<com.sarim.khata.domain.ItemRow>> = repository.observeItems()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

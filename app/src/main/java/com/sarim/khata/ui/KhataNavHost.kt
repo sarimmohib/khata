@@ -56,7 +56,22 @@ import com.sarim.khata.ui.home.HomeScreen
 import com.sarim.khata.ui.insights.InsightsScreen
 import com.sarim.khata.ui.insights.InsightsState
 import com.sarim.khata.ui.items.ItemsScreen
+import com.sarim.khata.ui.help.AboutScreen
+import com.sarim.khata.ui.help.HelpScreen
 import com.sarim.khata.ui.ledger.LedgerScreen
+import com.sarim.khata.ui.manage.AuditLogScreen
+import com.sarim.khata.ui.manage.CategoriesScreen
+import com.sarim.khata.ui.manage.DuplicatesScreen
+import com.sarim.khata.ui.manage.MergePeopleScreen
+import com.sarim.khata.ui.manage.ReconcileScreen
+import com.sarim.khata.ui.manage.RecurringScreen
+import com.sarim.khata.ui.manage.RemindersScreen
+import com.sarim.khata.ui.manage.SettingsScreen
+import com.sarim.khata.ui.manage.SplitScreen
+import com.sarim.khata.ui.manage.StorageScreen
+import com.sarim.khata.ui.manage.TemplatesScreen
+import com.sarim.khata.ui.manage.TrashScreen
+import com.sarim.khata.ui.update.UpdateScreen
 import com.sarim.khata.ui.onboarding.OnboardingScreen
 import com.sarim.khata.ui.person.PersonScreen
 import com.sarim.khata.ui.theme.Palette
@@ -84,6 +99,7 @@ object Routes {
     const val REMINDERS = "reminders"
     const val SPLIT = "split"
     const val SETTINGS = "settings"
+    const val UPDATE = "update"
     const val SECURITY = "security"
     const val HELP = "help"
     const val ABOUT = "about"
@@ -309,6 +325,161 @@ fun KhataNavHost(
                         )
                     }
 
+                    composable(Routes.SETTINGS) {
+                        SettingsScreen(
+                            settings = settings,
+                            onBack = { navController.popBackStack() },
+                            onUpdate = viewModel::updateSettings,
+                            onOpen = { route -> navController.navigate(route) },
+                            onWipe = viewModel::wipeEverything,
+                            onExportFirst = { navController.navigate(Routes.BACKUP) },
+                        )
+                    }
+
+                    composable(Routes.TRASH) {
+                        val entries by viewModel.trashedEntries.collectAsStateWithLifecycle()
+                        val deletedPeople by viewModel.trashedPeople.collectAsStateWithLifecycle()
+                        TrashScreen(
+                            entries = entries,
+                            people = deletedPeople,
+                            onBack = { navController.popBackStack() },
+                            onRestoreEntry = viewModel::restoreTrashedEntry,
+                            onRestorePerson = viewModel::restoreTrashedPerson,
+                            onPurgeEntry = viewModel::purgeEntry,
+                            onPurgePerson = viewModel::purgePerson,
+                            onEmptyTrash = viewModel::emptyTrash,
+                        )
+                    }
+
+                    composable(Routes.CATEGORIES) {
+                        CategoriesScreen(
+                            custom = editor.customCategories,
+                            onBack = { navController.popBackStack() },
+                            onAdd = viewModel::addCategory,
+                            onRename = viewModel::renameCategory,
+                            onDelete = viewModel::deleteCategory,
+                        )
+                    }
+
+                    composable(Routes.TEMPLATES) {
+                        val templates by viewModel.templates.collectAsStateWithLifecycle()
+                        TemplatesScreen(
+                            templates = templates,
+                            people = people,
+                            onBack = { navController.popBackStack() },
+                            onApply = { template ->
+                                viewModel.applyTemplate(template)
+                                navController.navigate(Routes.entry())
+                            },
+                            onDelete = viewModel::deleteTemplate,
+                        )
+                    }
+
+                    composable(Routes.RECURRING) {
+                        val rules by viewModel.recurring.collectAsStateWithLifecycle()
+                        RecurringScreen(
+                            rules = rules,
+                            people = people,
+                            onBack = { navController.popBackStack() },
+                            onToggle = viewModel::toggleRecurring,
+                            onSkipNext = viewModel::skipRecurring,
+                            onDelete = viewModel::deleteRecurring,
+                            onRunNow = viewModel::runDueRecurring,
+                        )
+                    }
+
+                    composable(Routes.REMINDERS) {
+                        val reminders by viewModel.reminders.collectAsStateWithLifecycle()
+                        RemindersScreen(
+                            reminders = reminders,
+                            people = people,
+                            onBack = { navController.popBackStack() },
+                            onComplete = viewModel::completeReminder,
+                            onSnooze = viewModel::snoozeReminder,
+                            onDelete = viewModel::deleteReminder,
+                        )
+                    }
+
+                    composable(Routes.SPLIT) {
+                        SplitScreen(
+                            people = people,
+                            onBack = { navController.popBackStack() },
+                            onPost = { total, method, participants, payerId ->
+                                viewModel.postSplit(total, method, participants, payerId)
+                                navController.popBackStack()
+                            },
+                        )
+                    }
+
+                    composable(Routes.MERGE) {
+                        MergePeopleScreen(
+                            people = people,
+                            onBack = { navController.popBackStack() },
+                            onMerge = viewModel::mergePeople,
+                        )
+                    }
+
+                    composable(Routes.DUPLICATES) {
+                        val duplicates by viewModel.duplicates.collectAsStateWithLifecycle()
+                        DuplicatesScreen(
+                            pairs = duplicates,
+                            people = people,
+                            onBack = { navController.popBackStack() },
+                            onFind = viewModel::findDuplicates,
+                            onDelete = viewModel::deleteDuplicate,
+                        )
+                    }
+
+                    composable(Routes.RECONCILE) {
+                        ReconcileScreen(
+                            people = people,
+                            balances = home.people.associate { it.person.id to it.net },
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+
+                    composable(Routes.AUDIT) {
+                        val log by viewModel.auditLog.collectAsStateWithLifecycle()
+                        AuditLogScreen(
+                            log = log,
+                            onBack = { navController.popBackStack() },
+                            onClear = viewModel::clearAuditLog,
+                        )
+                    }
+
+                    composable(Routes.STORAGE) {
+                        val usage by viewModel.storage.collectAsStateWithLifecycle()
+                        val integrity by viewModel.integrity.collectAsStateWithLifecycle()
+                        StorageScreen(
+                            usage = usage,
+                            integrity = integrity,
+                            onBack = { navController.popBackStack() },
+                            onRefresh = { viewModel.refreshStorage(null) },
+                            onCheck = viewModel::checkIntegrity,
+                            onVacuum = viewModel::vacuum,
+                        )
+                    }
+
+                    composable(Routes.HELP) {
+                        HelpScreen(onBack = { navController.popBackStack() })
+                    }
+
+                    composable(Routes.ABOUT) {
+                        AboutScreen(onBack = { navController.popBackStack() })
+                    }
+
+                    composable(Routes.UPDATE) {
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        UpdateScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenReleases = { com.sarim.khata.update.Updater.openReleases(context) },
+                            canInstall = com.sarim.khata.update.Updater.canInstall(context),
+                            onOpenInstallSettings = {
+                                com.sarim.khata.update.Updater.openInstallSettings(context)
+                            },
+                        )
+                    }
+
                     composable(Routes.BACKUP) {
                         BackupScreen(
                             state = importState,
@@ -414,24 +585,11 @@ private fun NavGraphBuilder.placeholderScreens(
 ) {
     val simple = listOf(
         Routes.MORE to "More",
-        Routes.TRASH to "Trash",
-        Routes.AUDIT to "Change history",
-        Routes.DUPLICATES to "Duplicates",
-        Routes.MERGE to "Merge people",
-        Routes.RECONCILE to "Reconcile",
-        Routes.STORAGE to "Storage",
-        Routes.CATEGORIES to "Categories",
-        Routes.TEMPLATES to "Templates",
-        Routes.RECURRING to "Recurring",
-        Routes.REMINDERS to "Reminders",
-        Routes.SPLIT to "Split a bill",
-        Routes.SETTINGS to "Settings",
         Routes.SECURITY to "App lock",
-        Routes.HELP to "How it works",
-        Routes.ABOUT to "About",
-        Routes.FEATURES to "300 features",
         Routes.SEARCH to "Search",
-        Routes.REPORT to "Reports",    )
+        Routes.REPORT to "Reports",
+        Routes.FEATURES to "Features",
+    )
     simple.forEach { (route, title) ->
         composable(route) {
             com.sarim.khata.ui.common.PlaceholderScreen(

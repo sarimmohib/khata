@@ -55,11 +55,9 @@ fun PlaceholderScreen(
             "Reconcile" to Routes.RECONCILE,
             "Change history" to Routes.AUDIT,
             "Storage" to Routes.STORAGE,
-            "Reports" to Routes.REPORT,
             "Settings" to Routes.SETTINGS,
-            "App lock" to Routes.SECURITY,
+            "Updates" to Routes.UPDATE,
             "How it works" to Routes.HELP,
-            "300 features" to Routes.FEATURES,
             "About" to Routes.ABOUT,
         )
         "Settings" -> listOf(
@@ -89,7 +87,13 @@ fun PlaceholderScreen(
                 )
             }
         } else {
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                // The floating tab strip sits over the bottom of the page, so the last
+                // rows need room to scroll clear of it. Without this the final rows are
+                // painted underneath the strip and cannot be tapped.
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp),
+            ) {
                 items(links) { (label, route) ->
                     Row(
                         Modifier

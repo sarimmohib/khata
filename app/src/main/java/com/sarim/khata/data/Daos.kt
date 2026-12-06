@@ -87,6 +87,9 @@ interface PersonDao {
     @Query("SELECT * FROM people")
     suspend fun allIncludingDeleted(): List<PersonEntity>
 
+    @Query("SELECT * FROM people WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC")
+    fun observeTrashed(): Flow<List<PersonEntity>>
+
     @Query("SELECT * FROM people WHERE deletedAt IS NULL")
     suspend fun allActive(): List<PersonEntity>
 
@@ -207,6 +210,9 @@ interface EntryDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(entries: List<EntryEntity>): List<Long>
+
+    @Query("SELECT * FROM entries WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC")
+    fun observeTrashed(): Flow<List<EntryEntity>>
 
     @Update
     suspend fun update(entry: EntryEntity)

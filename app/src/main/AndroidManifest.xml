@@ -3,6 +3,10 @@
 
     <!-- Khata is fully offline: there is deliberately no INTERNET permission. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Only so the Updates screen can tell whether the user has already allowed this
+         app to hand an APK to the installer. The app still has no internet access, so
+         it can never download one itself. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
