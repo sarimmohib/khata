@@ -108,7 +108,6 @@ object Routes {
     const val SECURITY = "security"
     const val HELP = "help"
     const val ABOUT = "about"
-    const val FEATURES = "features"
     const val ONBOARDING = "onboarding"
     const val SEARCH = "search"
     const val REPORT = "report"
@@ -720,18 +719,9 @@ private fun NavGraphBuilder.placeholderScreens(
     viewModel: KhataViewModel,
     people: List<com.sarim.khata.data.PersonEntity>,
 ) {
-    val simple = listOf(
-        Routes.FEATURES to "Features",
-    )
-    simple.forEach { (route, title) ->
-        composable(route) {
-            com.sarim.khata.ui.common.PlaceholderScreen(
-                title = title,
-                onBack = { navController.popBackStack() },
-                onOpen = { navController.navigate(it) },
-            )
-        }
-    }
+    // No placeholder routes remain. Everything in More has a real screen; the old
+    // "300 features" entry was removed because the feature list lives in docs, not
+    // in the app.
     composable(
         route = Routes.PERSON_EDIT,
         arguments = listOf(navArgument("personId") { type = NavType.StringType }),
