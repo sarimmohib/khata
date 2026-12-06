@@ -58,6 +58,9 @@ import com.sarim.khata.ui.insights.InsightsScreen
 import com.sarim.khata.ui.insights.InsightsState
 import com.sarim.khata.ui.items.ItemsScreen
 import com.sarim.khata.ui.help.AboutScreen
+import com.sarim.khata.ui.more.MoreScreen
+import com.sarim.khata.ui.report.ReportsScreen
+import com.sarim.khata.ui.search.SearchScreen
 import com.sarim.khata.ui.help.HelpScreen
 import com.sarim.khata.ui.ledger.LedgerScreen
 import com.sarim.khata.ui.manage.AuditLogScreen
@@ -376,6 +379,51 @@ fun KhataNavHost(
                         }
                     }
 
+                    composable(Routes.MORE) {
+                        val trashedEntries by viewModel.trashedEntries.collectAsStateWithLifecycle()
+                        val trashedPeople by viewModel.trashedPeople.collectAsStateWithLifecycle()
+                        val templates by viewModel.templates.collectAsStateWithLifecycle()
+                        val rules by viewModel.recurring.collectAsStateWithLifecycle()
+                        val reminders by viewModel.reminders.collectAsStateWithLifecycle()
+                        val itemRows by viewModel.items.collectAsStateWithLifecycle()
+                        MoreScreen(
+                            personCount = people.size,
+                            entryCount = ledger.rows.size,
+                            itemCount = itemRows.size,
+                            templateCount = templates.size,
+                            recurringCount = rules.size,
+                            reminderCount = reminders.size,
+                            trashCount = trashedEntries.size + trashedPeople.size,
+                            onOpen = { route -> navController.navigate(route) },
+                        )
+                    }
+
+                    composable(Routes.SEARCH) {
+                        val allEntries by viewModel.searchableEntries.collectAsStateWithLifecycle()
+                        SearchScreen(
+                            entries = allEntries,
+                            people = people,
+                            settings = settings,
+                            onBack = { navController.popBackStack() },
+                            onOpenPerson = { navController.navigate(Routes.person(it)) },
+                        )
+                    }
+
+                    composable(Routes.REPORT) {
+                        val allEntries by viewModel.searchableEntries.collectAsStateWithLifecycle()
+                        ReportsScreen(
+                            entries = allEntries,
+                            people = people,
+                            settings = settings,
+                            onBack = { navController.popBackStack() },
+                            onExport = { label ->
+                                // Export the whole book as text; the label says which
+                                // report the user was looking at.
+                                viewModel.shareWholeBook(label)
+                            },
+                        )
+                    }
+
                     composable(Routes.SETTINGS) {
                         SettingsScreen(
                             settings = settings,
@@ -651,9 +699,6 @@ private fun NavGraphBuilder.placeholderScreens(
     people: List<com.sarim.khata.data.PersonEntity>,
 ) {
     val simple = listOf(
-        Routes.MORE to "More",
-        Routes.SEARCH to "Search",
-        Routes.REPORT to "Reports",
         Routes.FEATURES to "Features",
     )
     simple.forEach { (route, title) ->

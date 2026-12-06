@@ -246,6 +246,15 @@ class KhataViewModel(app: Application) : AndroidViewModel(app) {
     private val ledgerFilter = MutableStateFlow(EntryFilter())
     private val ledgerSelected = MutableStateFlow<Set<String>>(emptySet())
 
+    /**
+     * Every active entry, for Search and Reports.
+     *
+     * Separate from [ledger] because those screens need the whole book regardless of
+     * whatever filter the Ledger tab happens to be showing.
+     */
+    val searchableEntries = repository.observeAllEntries()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val ledger: StateFlow<LedgerState> = combine(
         repository.observeAllEntries(),
         repository.observePeople(),
@@ -1166,6 +1175,40 @@ class KhataViewModel(app: Application) : AndroidViewModel(app) {
      * `format` is `text`, `pdf` or `csv`. The statement is always derived from the
      * same rows the person screen shows, so the numbers cannot disagree.
      */
+    /**
+     * Shares the whole book as a plain-text report.
+     *
+     * Named after the report the user was looking at, so the shared file says what it is.
+     */
+    fun shareWholeBook(reportLabel: String) {
+        viewModelScope.launch {
+            runCatching {
+                val context = getApplication<Application>()
+                val book = repository.allPeople()
+                val entries = repository.allEntries()
+                val current = settings.value
+                val text = com.sarim.khata.report.TextExporter.wholeBook(
+                    people = book,
+                    entries = entries,
+                    symbol = current.currencySymbol,
+                    title = reportLabel,
+                )
+                val file = com.sarim.khata.report.TextExporter.write(
+                    context,
+                    text,
+                    "khata-${reportLabel.lowercase().replace(' ', '-')}.txt",
+                )
+                val intent = com.sarim.khata.report.Share.file(
+                    context,
+                    file,
+                    "text/plain",
+                    "Khata — $reportLabel",
+                )
+                startShare(intent, "Share the report")
+            }.onFailure { say(it.message ?: "Could not export that report") }
+        }
+    }
+
     fun shareStatement(personId: String, format: String) {
         viewModelScope.launch {
             val context = getApplication<Application>()

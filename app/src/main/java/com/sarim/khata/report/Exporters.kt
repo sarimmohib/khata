@@ -119,6 +119,66 @@ object TextExporter {
         amount < 0L -> "you owe them $symbol ${Money.toGrouped(-amount)}"
         else -> "settled"
     }
+
+    /**
+     * Writes any text to the shared cache and returns the file.
+     *
+     * The cache is where a file another app will read belongs, and it is covered by the
+     * provider's cache-path.
+     */
+    fun write(context: Context, text: String, fileName: String): File {
+        val dir = File(context.cacheDir, "shared").apply { mkdirs() }
+        val file = File(dir, fileName)
+        file.writeText(text)
+        return file
+    }
+
+    /**
+     * The whole book as one text report.
+     *
+     * Used by the Reports screen: a person-by-person summary followed by the totals, so
+     * the file is readable on its own without the app.
+     */
+    fun wholeBook(
+        people: List<com.sarim.khata.data.PersonEntity>,
+        entries: List<com.sarim.khata.data.EntryEntity>,
+        symbol: String,
+        title: String = "Summary",
+    ): String = buildString {
+        val names = people.associate { it.id to it.name }
+        val byPerson = entries.groupBy { it.personId }
+
+        appendLine("Khata — $title")
+        appendLine(DateUtil.iso(DateUtil.todayEpochDay()))
+        appendLine()
+
+        val rows = people.map { person ->
+            val net = byPerson[person.id].orEmpty().sumOf {
+                Direction.fromStorage(it.direction).sign * it.amount
+            }
+            Triple(person.name, net, byPerson[person.id].orEmpty().size)
+        }.sortedByDescending { kotlin.math.abs(it.second) }
+
+        appendLine("PEOPLE".padEnd(24) + "BALANCE".padStart(16) + "ENTRIES".padStart(9))
+        rows.forEach { (name, net, count) ->
+            val balance = when {
+                net > 0L -> "+${Money.toGrouped(net)}"
+                net < 0L -> "-${Money.toGrouped(-net)}"
+                else -> "settled"
+            }
+            appendLine(name.take(22).padEnd(24) + balance.padStart(16) + count.toString().padStart(9))
+        }
+
+        appendLine()
+        val gave = entries.filter { it.direction == Direction.GAVE.storage }.sumOf { it.amount }
+        val took = entries.filter { it.direction == Direction.TOOK.storage }.sumOf { it.amount }
+        appendLine("I gave: $symbol ${Money.toGrouped(gave)}")
+        appendLine("I took: $symbol ${Money.toGrouped(took)}")
+        appendLine("Net: ${signed(gave - took, symbol)}")
+        appendLine()
+        appendLine("${entries.size} entries across ${people.size} people")
+        if (names.isEmpty()) appendLine("(no people yet)")
+    }
 }
 
 /** PDF rendering through Android's own PdfDocument, so no library is needed. */
